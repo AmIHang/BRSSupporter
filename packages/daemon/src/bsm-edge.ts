@@ -11,22 +11,32 @@ import type { BrowserContext, Cookie } from 'playwright-core';
  */
 export function stopStrayEdge(profileDir: string, log: (msg: string) => void): Promise<void> {
   const script = `
-$p = Get-CimInstance Win32_Process -Filter "name='msedge.exe'" |
-  Where-Object { $_.CommandLine -and $_.CommandLine.Contains($env:BRS_EDGE_PROFILE) }
+function Find-Edge { @(Get-CimInstance Win32_Process -Filter "name='msedge.exe'" |
+  Where-Object { $_.CommandLine -and $_.CommandLine.Contains($env:BRS_EDGE_PROFILE) }) }
+$p = Find-Edge
 foreach ($x in $p) { Stop-Process -Id $x.ProcessId -Force -ErrorAction SilentlyContinue }
-@($p).Count`;
+# Stop-Process returns before the process is gone; the profile lock is freed only then.
+foreach ($x in $p) { Wait-Process -Id $x.ProcessId -Timeout 15 -ErrorAction SilentlyContinue }
+"$($p.Count) $((Find-Edge).Count)"`;
   return new Promise((resolve) =>
     execFile(
       'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-Command', script],
       // The path travels in the environment: no quoting of user paths in the command.
-      { env: { ...process.env, BRS_EDGE_PROFILE: profileDir }, windowsHide: true, timeout: 20_000 },
+      {
+        env: { ...process.env, BRS_EDGE_PROFILE: `--user-data-dir=${profileDir}` },
+        windowsHide: true,
+        timeout: 40_000,
+      },
       (err, stdout) => {
-        const n = Number(stdout.trim());
+        const [found = 0, left = 0] = stdout.trim().split(' ').map(Number);
         if (err) log(`stray Edge check for ${profileDir} failed: ${err.message.split('\n')[0]}`);
-        else if (n > 0) log(`stopped ${n} leftover Edge processes on ${profileDir}`);
-        // Edge needs a moment to release the profile lock.
-        setTimeout(resolve, n > 0 ? 1_000 : 0);
+        else if (found > 0) {
+          log(
+            `stopped ${found - left} leftover Edge processes on ${profileDir}, ${left} still running`,
+          );
+        }
+        resolve();
       },
     ),
   );
@@ -146,10 +156,23 @@ function edgeSession(system: System, options: EdgeBsmOptions) {
       await stopStrayEdge(profileDir, log);
     }
     const { chromium } = await import('playwright-core');
-    const ctx = await chromium.launchPersistentContext(profileDir, {
-      channel: 'msedge',
-      headless: true,
-    });
+    let ctx: BrowserContext | undefined;
+    // An Edge of a daemon stopped mid-launch was seen to outlive the first check: on a locked
+    // profile stop it again, with growing pauses (~7 s), like BRSOrganizer.
+    for (let attempt = 0; !ctx; attempt++) {
+      try {
+        ctx = await chromium.launchPersistentContext(profileDir, {
+          channel: 'msedge',
+          headless: true,
+        });
+      } catch (err) {
+        const locked = err instanceof Error && /ProcessSingleton|already in use/i.test(err.message);
+        if (!locked || attempt === 3) throw err;
+        log(`Edge profile ${profileDir} still in use, stopping the leftover Edge`);
+        await stopStrayEdge(profileDir, log);
+        await sleep(1_000 * 2 ** attempt);
+      }
+    }
     if (clearCookies) {
       await ctx.clearCookies();
       clearCookies = false;

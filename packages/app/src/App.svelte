@@ -305,34 +305,36 @@
   </p>
 {/each}
 
-<!-- Three rows, each with its title: category + distributed, BSM status, OTMA status. Every
+<!-- Rows, each with its title: category + distributed, BSM status, OTMA status, search. Every
      bubble switches its value on/off; off ones are faded. -->
 <div class="filters">
   <div class="row">
     <span class="row-title" id="filter-kind">Kategorie</span>
-    <div class="group" role="group" aria-labelledby="filter-kind">
-      {#each KINDS as k (k)}
-        <button
-          class="filter kind-{k}"
-          aria-pressed={!hiddenKinds.includes(k)}
-          onclick={() => toggleKind(k)}
-        >
-          {k} ({kindCount(k)})
-        </button>
-      {/each}
+    <div class="group">
+      <div class="group" role="group" aria-labelledby="filter-kind">
+        {#each KINDS as k (k)}
+          <button
+            class="filter kind-{k}"
+            aria-pressed={!hiddenKinds.includes(k)}
+            onclick={() => toggleKind(k)}
+          >
+            {k} ({kindCount(k)})
+          </button>
+        {/each}
+      </div>
+      <button
+        class="filter tri tri-{distributed}"
+        title="Verteilt = OTMA-Verantwortlicher gesetzt (nicht BRS Support). Klick: alle → nur verteilte → nur nicht verteilte"
+        onclick={nextDistributed}
+        >{DISTRIBUTED.find(([v]) => v === distributed)![1]} ({distributedCount} verteilt)</button
+      >
+      <button
+        class="filter hidden-toggle"
+        aria-pressed={showHidden}
+        title="Ausgeblendete Tickets zusätzlich anzeigen (gedimmt)"
+        onclick={() => (showHidden = !showHidden)}>Ausgeblendete ({hiddenCount})</button
+      >
     </div>
-    <button
-      class="filter tri tri-{distributed}"
-      title="Verteilt = OTMA-Verantwortlicher gesetzt (nicht BRS Support). Klick: alle → nur verteilte → nur nicht verteilte"
-      onclick={nextDistributed}
-      >{DISTRIBUTED.find(([v]) => v === distributed)![1]} ({distributedCount} verteilt)</button
-    >
-    <button
-      class="filter hidden-toggle"
-      aria-pressed={showHidden}
-      title="Ausgeblendete Tickets zusätzlich anzeigen (gedimmt)"
-      onclick={() => (showHidden = !showHidden)}>Ausgeblendete ({hiddenCount})</button
-    >
   </div>
   <div class="row">
     <span class="row-title" id="filter-bsm">BSM-Status</span>
@@ -815,16 +817,21 @@
     padding: 8px 12px;
     border-bottom: 1px solid var(--border);
   }
+  /* Title left, bubbles wrap beside it (not below), so narrow windows stay tidy. */
   .row {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 24px;
+    align-items: baseline;
+    gap: 12px;
   }
   .group {
     display: flex;
+    flex: 1 1 0;
     flex-wrap: wrap;
     gap: 6px;
+    min-width: 0;
+  }
+  .group > .group {
+    flex: 0 1 auto;
   }
   .filter {
     border-radius: 12px;
@@ -835,7 +842,7 @@
   /* Fixed width: the bubbles of all rows start in one column. */
   .search {
     flex: 1;
-    min-width: 200px;
+    min-width: 0;
     max-width: 520px;
     font-size: 13px;
     padding: 3px 8px;
