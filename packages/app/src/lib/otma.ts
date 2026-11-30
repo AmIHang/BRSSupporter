@@ -34,3 +34,14 @@ const OTMA_STATUS_GROUPS: Record<string, string> = {
 };
 /** OTMA status as shown: grouped for supporters; unknown ones as OTMA sends them. */
 export const otmaStatusLabel = (status: string): string => OTMA_STATUS_GROUPS[status] ?? status;
+
+/** CSS class of an OTMA status group (colors in app.css, per theme); "Unbekannt" = no status. */
+const OTMA_STATUS_CLASSES: Record<string, string> = {
+  'In Arbeit': 'otma-work',
+  Abgearbeitet: 'otma-done',
+  Freigegeben: 'otma-released',
+  Erledigt: 'otma-closed',
+  Unbekannt: 'otma-unknown',
+};
+/** '' for statuses without a color (plain chip). */
+export const otmaStatusClass = (group: string): string => OTMA_STATUS_CLASSES[group] ?? '';

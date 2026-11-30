@@ -28,6 +28,10 @@ export const tickets = sqliteTable('tickets', {
   otmaStatus: text('otma_status'),
   /** Last lookup of the responsible person; open tickets are refreshed in batches. */
   otmaResponsibleAt: text('otma_responsible_at'),
+  /** Newest OTMA comment (ISO); OTMA has no change date of the ticket itself. */
+  otmaLastCommentAt: text('otma_last_comment_at'),
+  /** When BRSSupporter last saw OTMA responsible or status change (ISO). */
+  otmaChangedAt: text('otma_changed_at'),
   /** Set when a complete snapshot no longer contains the ticket (left the filter). */
   goneAt: text('gone_at'),
 });

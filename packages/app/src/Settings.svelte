@@ -4,6 +4,7 @@
   import { api, type Project, type Settings } from './lib/api';
   import Account from './Account.svelte';
   import { applyTheme, savedTheme, type Theme } from './lib/theme';
+  import { saveIdleScale, savedIdleScale, validIdleScale, type IdleScale } from './lib/search';
   import { customerColor, textOn } from './lib/colors';
 
   let { onclose }: { onclose: () => void } = $props();
@@ -12,6 +13,25 @@
   let projects = $state<Project[]>([]);
   let search = $state('');
   let message = $state<{ text: string; error: boolean } | null>(null);
+
+  /** Color scale of the days chip in the list (kept in the app, like the theme). */
+  let idleScale = $state<IdleScale>(savedIdleScale());
+  function setIdleScale(patch: Partial<IdleScale>, input: HTMLInputElement) {
+    const next = { ...idleScale, ...patch };
+    // The other value follows, so the order of the two inputs does not matter.
+    if (patch.orange !== undefined && next.red <= next.orange) next.red = next.orange + 1;
+    if (patch.red !== undefined && next.orange >= next.red) next.orange = Math.max(1, next.red - 1);
+    const valid = validIdleScale(next);
+    if (valid.orange !== next.orange || valid.red !== next.red) {
+      flash('Ganze Tage, orange ab mindestens 1, rot später als orange', true);
+      // The bound value did not change, so Svelte would leave the typed one in the field.
+      input.value = String(patch.orange !== undefined ? idleScale.orange : idleScale.red);
+      return;
+    }
+    idleScale = next;
+    saveIdleScale(next);
+    flash('Gespeichert');
+  }
 
   // Same flash message as in BRSOrganizer's settings.
   function flash(text: string, error = false) {
@@ -187,6 +207,29 @@
         <option value="dark">Dunkel</option>
       </select>
     </label>
+    <label class="inline">
+      Tage ohne OTMA-Änderung: orange ab
+      <input
+        type="number"
+        min="1"
+        max="998"
+        value={idleScale.orange}
+        onchange={(e) => setIdleScale({ orange: e.currentTarget.valueAsNumber }, e.currentTarget)}
+      />
+      rot ab
+      <input
+        type="number"
+        min="2"
+        max="999"
+        value={idleScale.red}
+        onchange={(e) => setIdleScale({ red: e.currentTarget.valueAsNumber }, e.currentTarget)}
+      />
+      Tagen
+    </label>
+    <p class="hint muted">
+      Farbe der Tage-Zahl am OTMA-Verantwortlichen: grün bei 0 Tagen, fließend über orange bis rot.
+      Standard: orange ab 3, rot ab 7 Tagen.
+    </p>
   </section>
 
   <Account

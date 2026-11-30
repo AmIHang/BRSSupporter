@@ -66,26 +66,49 @@ durchgestrichen). Die Zahl in Klammern ist die Anzahl der Tickets.
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Kategorie**   | Bug / CR / Frage. Dahinter **Verteilt** mit drei Stufen pro Klick: alle → nur verteilte → nur nicht verteilte. _Verteilt_ = in OTMA einer Person zugewiesen (nicht „BRS Support“). |
 | **BSM-Status**  | Neu, In Bearbeitung, Ausgeliefert, … – standardmäßig nur Neu und In Bearbeitung                                                                                                    |
-| **OTMA-Status** | In Arbeit, Abgearbeitet, Freigegeben, Erledigt, Ohne OTMA-Status                                                                                                                   |
+| **OTMA-Status** | In Arbeit, Abgearbeitet, Freigegeben, Erledigt, Unbekannt (kein OTMA-Ticket oder Status noch nicht gelesen); jede Gruppe hat ihre Farbe, dieselbe wie beim OTMA-Status am Ticket   |
+| **Suche**       | Freitext nach BSM-/OTMA-Nummer und @Kürzel, siehe [Suche](#suche)                                                                                                                  |
 
-Die Filter gelten nur bis zum Neustart der App.
+### Suche
+
+Das Feld **Suche** unter den Filtern sucht nach Ticketnummern, Verantwortlichen und Tagen ohne OTMA-Änderung. Mehrere Begriffe mit Leerzeichen trennen, alle müssen passen (ein ausgeschriebenes `und` ist erlaubt, ändert aber nichts). Groß-/Kleinschreibung ist
+egal.
+
+| Eingabe        | findet                                                                                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ELLBg01`      | Tickets, deren BSM- oder OTMA-Nummer das enthält                                                                                                                                                                                            |
+| `^(ELL\|AMS)`  | Regulärer Ausdruck auf BSM- oder OTMA-Nummer (hier: BSM-Nummern, die mit ELL oder AMS beginnen)                                                                                                                                             |
+| `1790`         | auch OTMA-Nummern, z. B. 179084                                                                                                                                                                                                             |
+| `@HAM`         | Tickets mit OTMA-Verantwortlichem HAM (auch nach einer Übergabe; `@HA` reicht)                                                                                                                                                              |
+| `@HAM ELL`     | beides zusammen                                                                                                                                                                                                                             |
+| `>10`, `<5`    | Tickets, deren OTMA-Ticket sich seit mehr als 10 bzw. weniger als 5 Tagen nicht geändert hat (die Zahl am Verantwortlichen-Chip); auch `>=`, `<=`, `=`/`==`, Leerzeichen nach dem Zeichen erlaubt (`> 5`). Tickets ohne Zahl fallen heraus. |
+| `@GRA und > 5` | alles zusammen: GRA verantwortlich und seit mehr als 5 Tagen keine OTMA-Änderung                                                                                                                                                            |
+
+Ist ein Begriff kein gültiger regulärer Ausdruck (z. B. `g0189(`), wird das Feld rot und der
+Begriff als normaler Text gesucht. Neben dem Feld steht die Zahl der Treffer.
+
+Die Filter und die Suche gelten nur bis zum Neustart der App.
 
 ### Ein Ticket in der Liste
 
 **Erste Zeile**
 
 - **Ticketnummer** (in der Farbe des Kunden) – Klick öffnet das Ticket in BSM
-- **OTMA 123456** – Klick öffnet das OTMA-Ticket
-- **OTMA-Status**, zusammengefasst: Neu, Zugewiesen, Feedback, Bestätigt → _In Arbeit_;
-  Abgearbeitet; Freigegeben; Geschlossen → _Erledigt_ (Originalwert im Tooltip)
-- **BSM-Status** rechts
+- **OTMA 123456 │ Status** – ein zusammenhängender Chip: links die OTMA-Nummer (Klick öffnet das
+  OTMA-Ticket), rechts der OTMA-Status in seiner Farbe, zusammengefasst: Neu, Zugewiesen, Feedback,
+  Bestätigt → _In Arbeit_; Abgearbeitet; Freigegeben; Geschlossen → _Erledigt_ (Originalwert im
+  Tooltip)
+- **BSM-Status** rechts (Neu, In Bearbeitung, …) – was rechts steht, ist immer BSM
 - **Übernehmen** (nur bei „Neu“): zwei Klicks – der erste fragt „Wirklich übernehmen?“, der zweite
   weist das Ticket in BSM deinem BSM-Konto zu. Hat es inzwischen jemand anderes übernommen, passiert
   nichts.
 
 **Zweite Zeile:** Titel, rechts der **OTMA-Verantwortliche** als farbiger Chip. Bei einer Übergabe
 („HAM -> GRA“) steht der neue Verantwortliche da. „BRS Support“ gilt als niemand – dann gibt es
-keinen Chip.
+keinen Chip. Daran angehängt **„5 T“**: seit so vielen Tagen hat sich das OTMA-Ticket nicht
+geändert. Gezählt ab dem neuesten Ereignis: letzter OTMA-Kommentar oder letzter Wechsel von
+OTMA-Status bzw. -Verantwortlichem (OTMA selbst liefert kein Änderungsdatum; Wechsel bemerkt
+BRSSupporter beim Abruf, also erst seit Version 0.1.2). Gibt es keins von beiden (kein Kommentar, noch kein Wechsel gesehen), zählt ersatzweise die Erstellung des BSM-Tickets – der Tooltip sagt das dann. Genaues Datum im Tooltip. Die Farbe zeigt, wie dringend es ist: grün bei 0 Tagen, orange bei 3, rot ab 7 (einstellbar unter ⚙ → Darstellung).
 
 **Darunter:** Applikation · Kategorie, dann Erstellt/Geändert und rechts
 **Details ▾**.
@@ -128,6 +151,8 @@ PL, TV, Wiki, Releases und Aktive gibt es nur, wenn für das Projekt oder den Ku
 
 **Design:** System (folgt Windows), Hell oder Dunkel.
 
+**Tage ohne OTMA-Änderung:** ab wie vielen Tagen die Zahl am OTMA-Verantwortlichen orange bzw. rot ist (Standard 3 und 7; dazwischen fließend, bei 0 grün). Ganze Tage, rot muss später als orange sein. Wie das Design nur auf diesem Rechner gespeichert.
+
 ### Abruf
 
 - **BSM abfragen alle … Minuten** (Standard 5): so oft werden BSM und OTMA aktualisiert.
@@ -156,13 +181,13 @@ Alle BSM-Projekte, gruppiert nach Kunde.
 
 ## Wie aktuell sind die Daten?
 
-| Was                               | Wann                                                                      | Mit welchem Konto |
-| --------------------------------- | ------------------------------------------------------------------------- | ----------------- |
-| BSM-Tickets (Änderungen)          | alle X Minuten (Einstellung, Standard 5), ⟳ sofort                        | BSM               |
-| OTMA-Nummer                       | mit dem BSM-Abruf, für Tickets „Neu“ und „In Bearbeitung“                 | BSM               |
-| OTMA-Verantwortlicher und -Status | mit jedem Abruf: alle Tickets „In Bearbeitung“ und jedes mit neuem Status | OTMA              |
-| PL, TV, Releases, Aktive          | beim Speichern des Repo-Links und stündlich                               | Windows-Anmeldung |
-| Neue BRSSupporter-Version         | höchstens alle 6 Stunden                                                  | – (öffentlich)    |
+| Was                                                | Wann                                                                      | Mit welchem Konto |
+| -------------------------------------------------- | ------------------------------------------------------------------------- | ----------------- |
+| BSM-Tickets (Änderungen)                           | alle X Minuten (Einstellung, Standard 5), ⟳ sofort                        | BSM               |
+| OTMA-Nummer                                        | mit dem BSM-Abruf, für Tickets „Neu“ und „In Bearbeitung“                 | BSM               |
+| OTMA-Verantwortlicher, -Status, Tage ohne Änderung | mit jedem Abruf: alle Tickets „In Bearbeitung“ und jedes mit neuem Status | OTMA              |
+| PL, TV, Releases, Aktive                           | beim Speichern des Repo-Links und stündlich                               | Windows-Anmeldung |
+| Neue BRSSupporter-Version                          | höchstens alle 6 Stunden                                                  | – (öffentlich)    |
 
 Die Liste im Fenster lädt sich alle 15 Sekunden und beim Zurückkehren ins Fenster neu.
 

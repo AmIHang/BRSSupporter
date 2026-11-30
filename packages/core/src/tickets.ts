@@ -215,6 +215,11 @@ export interface Ticket {
   otmaResponsible: string | null;
   /** Status of the OTMA ticket; refreshed together with the responsible person. */
   otmaStatus: string | null;
+  /**
+   * Newest OTMA activity (ISO): last comment or last seen change of responsible/status; with an
+   * OTMA ticket but neither, the BSM create date (equal to `createDate` then). null = no OTMA.
+   */
+  otmaActivityAt: string | null;
   customer: string | null;
   /** User-chosen color of the customer; null = computed by the app. */
   customerColor: string | null;
@@ -273,6 +278,8 @@ export class TicketService {
           otmaNumber: tickets.otmaNumber,
           otmaResponsible: tickets.otmaResponsible,
           otmaStatus: tickets.otmaStatus,
+          otmaLastCommentAt: tickets.otmaLastCommentAt,
+          otmaChangedAt: tickets.otmaChangedAt,
           customer: applications.customer,
           customerColor: customers.color,
           wikiUrl: applying<string>(projects.wikiUrl, customers.wikiUrl),
@@ -297,8 +304,15 @@ export class TicketService {
           asc(tickets.number),
         )
         .all()
-        .map((t) => ({
+        .map(({ otmaLastCommentAt, otmaChangedAt, ...t }) => ({
           ...t,
+          // ISO times compare as strings; the newer one counts. With an OTMA ticket but neither
+          // (no comment, no change seen yet): the BSM ticket's creation as a fallback.
+          otmaActivityAt:
+            [otmaLastCommentAt, otmaChangedAt]
+              .filter((x) => x !== null)
+              .sort()
+              .at(-1) ?? (t.otmaNumber ? t.createDate : null),
           releases: parsed<Release>(t.releases),
           contributors: parsed<Contributor>(t.contributors),
         }))
@@ -337,13 +351,35 @@ export class TicketService {
       .run();
   }
 
-  setOtmaInfo(number: string, info: { responsible: string | null; status: string | null }): void {
+  /**
+   * Saves what was read from OTMA. A change of responsible or status against the last lookup is
+   * remembered with its time (OTMA itself has no change date); not on a ticket's first lookup –
+   * when that state came about is unknown.
+   */
+  setOtmaInfo(
+    number: string,
+    info: { responsible: string | null; status: string | null; lastCommentAt: string | null },
+  ): void {
+    const now = this.clock.now().toISOString();
+    const before = this.db
+      .select({
+        responsible: tickets.otmaResponsible,
+        status: tickets.otmaStatus,
+        at: tickets.otmaResponsibleAt,
+      })
+      .from(tickets)
+      .where(eq(tickets.number, number))
+      .get();
+    const changed =
+      !!before?.at && (before.responsible !== info.responsible || before.status !== info.status);
     this.db
       .update(tickets)
       .set({
         otmaResponsible: info.responsible,
         otmaStatus: info.status,
-        otmaResponsibleAt: this.clock.now().toISOString(),
+        otmaLastCommentAt: info.lastCommentAt,
+        otmaResponsibleAt: now,
+        ...(changed && { otmaChangedAt: now }),
       })
       .where(eq(tickets.number, number))
       .run();

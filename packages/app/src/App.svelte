@@ -7,9 +7,11 @@
     OTMA_TICKET_BASE,
     otmaResponsiblePerson,
     otmaStatusLabel,
+    otmaStatusClass,
     people,
   } from './lib/otma';
   import { savedAlwaysOnTop, setAlwaysOnTop } from './lib/pin';
+  import { daysSince, idleHue, parseSearch, savedIdleScale } from './lib/search';
   import Settings from './Settings.svelte';
 
   let tickets = $state<Ticket[]>([]);
@@ -19,10 +21,13 @@
   let hiddenStatuses = $state<string[]>(['delivered', 'completed', 'archived']);
   let showSettings = $state(false);
   let pinned = $state(savedAlwaysOnTop());
+  /** Color scale of the days chip, set in the settings. */
+  let idleScale = $state(savedIdleScale());
 
   function closeSettings() {
     showSettings = false;
-    // Hidden projects may have changed: reload the list on the way back.
+    // Hidden projects or the color scale may have changed: reload on the way back.
+    idleScale = savedIdleScale();
     void refresh();
   }
 
@@ -100,7 +105,8 @@
   const distributedCount = $derived(tickets.filter(isDistributed).length);
 
   /** Second filter row: OTMA status groups (otmaStatusLabel); tickets without one count apart. */
-  const NO_OTMA = 'Ohne OTMA-Status';
+  /** OTMA status filter bubble for tickets without one (no OTMA ticket or not read yet). */
+  const NO_OTMA = 'Unbekannt';
   const OTMA_ORDER = ['In Arbeit', 'Abgearbeitet', 'Freigegeben', 'Erledigt'];
   const otmaGroup = (t: Ticket) => (t.otmaStatus ? otmaStatusLabel(t.otmaStatus) : NO_OTMA);
   const otmaRank = (g: string) =>
@@ -114,13 +120,18 @@
   /** Tickets whose details are unfolded. */
   let openDetails = $state<string[]>([]);
 
+  /** Search row: regex on BSM/OTMA number, @SHORT for the OTMA responsible (lib/search.ts). */
+  let query = $state('');
+  const search = $derived(parseSearch(query));
+
   const shown = $derived(
     tickets.filter(
       (t) =>
         !hiddenStatuses.includes(t.status) &&
         !hiddenKinds.includes(kindOf(t)) &&
         (distributed === 'all' || isDistributed(t) === (distributed === 'yes')) &&
-        !hiddenOtma.includes(otmaGroup(t)),
+        !hiddenOtma.includes(otmaGroup(t)) &&
+        search.test(t),
     ),
   );
 
@@ -308,7 +319,7 @@
     <div class="group" role="group" aria-labelledby="filter-otma">
       {#each otmaCounts as [group, count] (group)}
         <button
-          class="filter otma-filter"
+          class="filter otma-filter {otmaStatusClass(group)}"
           aria-pressed={!hiddenOtma.includes(group)}
           onclick={() => (hiddenOtma = toggled(hiddenOtma, group))}
         >
@@ -316,6 +327,23 @@
         </button>
       {/each}
     </div>
+  </div>
+  <div class="row">
+    <label class="row-title" for="search">Suche</label>
+    <input
+      id="search"
+      class="search"
+      type="search"
+      placeholder="Nummer, @Kürzel, >Tage – Details im Handbuch"
+      autocomplete="off"
+      spellcheck="false"
+      aria-invalid={search.invalid.length > 0}
+      title={search.invalid.length
+        ? `Kein gültiger regulärer Ausdruck, als Text gesucht: ${search.invalid.join(' ')}`
+        : 'Mehrere Begriffe mit Leerzeichen: alle müssen passen'}
+      bind:value={query}
+    />
+    {#if query}<span class="muted">{shown.length} Treffer</span>{/if}
   </div>
 </div>
 
@@ -332,16 +360,21 @@
           title={t.link ? 'Im BSM öffnen' : undefined}>{t.number}</button
         >
         {#if t.otmaNumber}
-          <button
-            class="chip otma"
-            title="OTMA-Ticket öffnen"
-            onclick={() => openUrl(OTMA_TICKET_BASE + t.otmaNumber)}>OTMA {t.otmaNumber}</button
-          >
-          {#if t.otmaStatus}
-            <span class="chip otma-status" title="OTMA-Status: {t.otmaStatus}"
-              >{otmaStatusLabel(t.otmaStatus)}</span
+          <!-- OTMA number and OTMA status as one joined chip: the status visibly belongs to OTMA,
+               the BSM status stays on the right. -->
+          <span class="otma-pair">
+            <button
+              class="chip otma"
+              title="OTMA-Ticket öffnen"
+              onclick={() => openUrl(OTMA_TICKET_BASE + t.otmaNumber)}>OTMA {t.otmaNumber}</button
             >
-          {/if}
+            {#if t.otmaStatus}
+              <span
+                class="chip otma-status {otmaStatusClass(otmaStatusLabel(t.otmaStatus))}"
+                title="OTMA-Status: {t.otmaStatus}">{otmaStatusLabel(t.otmaStatus)}</span
+              >
+            {/if}
+          </span>
         {/if}
         <span class="chip status-{t.status}">{statusLabel(t.status)}</span>
         {#if t.status === 'new'}
@@ -361,13 +394,29 @@
       </div>
       <div class="line">
         <div class="summary">{t.summary ?? '(ohne Titel)'}</div>
-        {#if who}
-          {@const bg = defaultColor(who)}
-          <span
-            class="chip responsible"
-            style="background: {bg}; color: {textOn(bg)}"
-            title="OTMA-Verantwortlich: {t.otmaResponsible}">{who}</span
-          >
+        {#if who || (t.otmaNumber && t.otmaActivityAt)}
+          <!-- OTMA responsible and the days without OTMA change as one joined chip. -->
+          <span class="responsible joined">
+            {#if who}
+              {@const bg = defaultColor(who)}
+              <span
+                class="chip"
+                style="background: {bg}; color: {textOn(bg)}"
+                title="OTMA-Verantwortlich: {t.otmaResponsible}">{who}</span
+              >
+            {/if}
+            {#if t.otmaNumber && t.otmaActivityAt}
+              {@const days = daysSince(t.otmaActivityAt)}
+              <span
+                class="chip idle"
+                style="--idle-hue: {idleHue(days, idleScale)}"
+                title={t.otmaActivityAt === t.createDate
+                  ? `Seit ${days} ${days === 1 ? 'Tag' : 'Tagen'} – kein OTMA-Kommentar und kein Wechsel bekannt, gezählt ab Erstellung des BSM-Tickets (${formatDate(t.createDate)})`
+                  : `Seit ${days} ${days === 1 ? 'Tag' : 'Tagen'} keine Änderung in OTMA (letzter Kommentar oder Wechsel von Status/Verantwortlichem: ${formatDate(t.otmaActivityAt)})`}
+                >{days} T</span
+              >
+            {/if}
+          </span>
         {/if}
       </div>
       <div class="muted">
@@ -562,6 +611,29 @@
   .responsible {
     margin-left: auto;
   }
+  /* Chips joined into one pill (no gap, inner corners square). */
+  .joined {
+    display: inline-flex;
+  }
+  .joined > :not(:last-child) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .joined > :not(:first-child) {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+  /* Days without OTMA change: quiet, the responsible person is the main info. */
+  /* Green (0 days) over yellow to red (lib/search.ts idleHue): the older, the worse. Light: tinted
+     background, dark text; dark: dark tinted background, colored text, like the other chips. */
+  .idle {
+    background: hsl(var(--idle-hue) 70% 85%);
+    color: #1f2328;
+    font-variant-numeric: tabular-nums;
+    /* Same width for 0 to 999 days ("999 T" + padding), so the pills line up. */
+    min-width: calc(5ch + 16px);
+    text-align: right;
+  }
   .summary {
     min-width: 0;
     overflow: hidden;
@@ -585,7 +657,6 @@
   .otma:hover {
     border-color: var(--accent);
   }
-  /* Belongs to the OTMA chip before it: same outline, no fill. */
   .details-toggle {
     margin-left: auto;
     font-size: 12px;
@@ -641,6 +712,19 @@
     background: transparent;
     border: 1px solid var(--border);
     color: var(--muted);
+  }
+  /* One pill: number left, status right, no gap and no double border in between. */
+  .otma-pair {
+    display: inline-flex;
+  }
+  .otma-pair > .otma:not(:last-child) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .otma-pair > .otma-status {
+    border-left: none;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
   }
   .number:disabled {
     color: inherit;
@@ -716,6 +800,20 @@
     border: 1px solid transparent;
   }
   /* Fixed width: the bubbles of all rows start in one column. */
+  .search {
+    flex: 1;
+    min-width: 200px;
+    max-width: 520px;
+    font-size: 13px;
+    padding: 3px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .search[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
   .row-title {
     width: 84px;
     flex-shrink: 0;
@@ -757,5 +855,39 @@
   .kind-Frage {
     background: var(--chip-blue-bg);
     color: var(--chip-blue-fg);
+  }
+  /* OTMA status groups (lib/otma.ts), on the ticket chip and the filter bubble: the chosen colors
+     as background in the light theme; in the dark theme the same hue as text on a dark tinted
+     background, like the other chips. Last in this block: they beat .otma-status/.otma-filter. */
+  .otma-work {
+    --otma: #c8c8ff;
+  }
+  .otma-done {
+    --otma: #ffd850;
+  }
+  .otma-released {
+    --otma: #cceedd;
+  }
+  .otma-closed {
+    --otma: #f7faeb;
+  }
+  .otma-unknown {
+    --otma: #ffa0a0;
+  }
+  .otma-work,
+  .otma-done,
+  .otma-released,
+  .otma-closed,
+  .otma-unknown {
+    background: var(--otma);
+    color: #1f2328;
+    border-color: transparent;
+  }
+  :global(:root[data-theme='dark']) :is(.otma-work, .otma-done, .otma-released, .otma-closed, .otma-unknown) {
+    background: color-mix(in srgb, var(--otma) 18%, var(--bg));
+    color: var(--otma);
+  }  :global(:root[data-theme='dark']) .idle {
+    background: hsl(var(--idle-hue) 45% 20%);
+    color: hsl(var(--idle-hue) 75% 70%);
   }
 </style>

@@ -18,6 +18,8 @@ export interface Ticket {
   otmaResponsible: string | null;
   /** Status of the OTMA ticket, refreshed with the responsible person. */
   otmaStatus: string | null;
+  /** Newest OTMA activity (ISO): last comment or last seen change of responsible/status. */
+  otmaActivityAt: string | null;
   customer: string | null;
   /** Chosen color of the customer; null = computed (lib/colors.ts). */
   customerColor: string | null;

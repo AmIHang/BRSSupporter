@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createCore, type BsmFetch } from '../src/index.js';
-import { lookupOtmaTicket } from '../src/otma.js';
+import { lookupOtmaTicket, otmaLastCommentAt } from '../src/otma.js';
 
 const ticket = (number: string, status: string) => ({
   number,
@@ -157,5 +157,72 @@ describe('refreshOtmaInfo', () => {
     };
     await expect(core.refreshOtmaInfo(failing)).rejects.toThrow('nicht angemeldet');
     expect(core.tickets.list().filter((t) => t.otmaResponsible)).toHaveLength(1);
+  });
+});
+
+describe('OTMA activity (days without change)', () => {
+  it('takes the newest comment date of the view', () => {
+    const view = {
+      ui: {
+        form: [
+          { feat: 'CombinedCreateDate', value: '/Date(1794393572000)/' },
+          { items: [{ feat: 'CombinedCreateDate', value: '/Date(1794910178852)/' }] },
+          { feat: 'CombinedCreateDate', value: 'kaputt' },
+        ],
+      },
+    };
+    expect(otmaLastCommentAt(view)).toBe('2026-11-17T10:09:38.852Z');
+    expect(otmaLastCommentAt({ ui: { form: [] } })).toBeNull();
+  });
+
+  it('falls back to the BSM create date with an OTMA ticket but no OTMA date', () => {
+    const core = createCore({ databaseFile: ':memory:' });
+    core.tickets.applySnapshot([ticket('A1', 'inprocess'), ticket('B2', 'inprocess')], []);
+    core.tickets.setOtmaNumber('A1', '178769');
+    core.tickets.setOtmaInfo('A1', {
+      responsible: 'GRA',
+      status: 'Zugewiesen',
+      lastCommentAt: null,
+    });
+    const activity = (n: string) => core.tickets.list().find((t) => t.number === n)!.otmaActivityAt;
+    expect(activity('A1')).toBe('2026-11-01T00:00:00Z'); // ticket()'s createDate
+    expect(activity('B2')).toBeNull(); // no OTMA ticket: no count at all
+  });
+
+  it('remembers a change of responsible or status, not the first lookup', () => {
+    let now = new Date('2026-11-20T10:00:00Z');
+    const core = createCore({ databaseFile: ':memory:', clock: { now: () => now } });
+    core.tickets.applySnapshot([ticket('A1', 'inprocess')], []);
+    const activity = () => core.tickets.list()[0]!.otmaActivityAt;
+    const comment = '2026-11-10T08:00:00.000Z';
+
+    core.tickets.setOtmaInfo('A1', {
+      responsible: 'GRA',
+      status: 'Zugewiesen',
+      lastCommentAt: comment,
+    });
+    expect(activity()).toBe(comment); // first lookup: only the comment is known
+    now = new Date('2026-11-21T10:00:00Z');
+    core.tickets.setOtmaInfo('A1', {
+      responsible: 'GRA',
+      status: 'Zugewiesen',
+      lastCommentAt: comment,
+    });
+    expect(activity()).toBe(comment); // nothing changed
+    now = new Date('2026-11-22T10:00:00Z');
+    core.tickets.setOtmaInfo('A1', {
+      responsible: 'HAM',
+      status: 'Zugewiesen',
+      lastCommentAt: comment,
+    });
+    expect(activity()).toBe('2026-11-22T10:00:00.000Z'); // handed over: newer than the comment
+    now = new Date('2026-11-25T10:00:00Z');
+    const later = '2026-11-24T09:00:00.000Z';
+    core.tickets.setOtmaInfo('A1', {
+      responsible: 'HAM',
+      status: 'Zugewiesen',
+      lastCommentAt: later,
+    });
+    expect(activity()).toBe(later); // a newer comment wins
   });
 });
