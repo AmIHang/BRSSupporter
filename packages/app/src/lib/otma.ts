@@ -13,6 +13,16 @@ export function otmaResponsiblePerson(responsible: string | null): string | null
   return now && now !== 'BRS Support -' ? now : null;
 }
 
+/**
+ * "Grantner Dorian (GRA), Hammer Philipp (HAM)" → "GRA, HAM": the details show short names only
+ * (the full ones in the tooltip). People without a short name stay as they are.
+ */
+export const shortNames = (people: string): string =>
+  people
+    .split(', ')
+    .map((p) => /\(([^()]+)\)$/.exec(p)?.[1] ?? p)
+    .join(', ');
+
 const OTMA_STATUS_GROUPS: Record<string, string> = {
   Neu: 'In Arbeit',
   Zugewiesen: 'In Arbeit',

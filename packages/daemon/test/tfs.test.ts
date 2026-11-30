@@ -5,7 +5,7 @@ import {
   readContributors,
   readWikiInfo,
   resolveTfsRepo,
-  technicalLeadCell,
+  responsibilityCell,
   type TfsGet,
 } from '../src/tfs.js';
 
@@ -146,6 +146,20 @@ function fakeTfs(): { get: TfsGet; asked: string[] } {
         ],
       };
     }
+    if (
+      url ===
+      `${C}/_apis/identities?identityIds=05C9D1B4-130C-46AA-8716-FCDF1A67E9D1&api-version=5.0`
+    ) {
+      return {
+        value: [
+          {
+            id: '05c9d1b4-130c-46aa-8716-fcdf1a67e9d1',
+            providerDisplayName: 'Leiter Paula',
+            properties: { Account: { $value: 'lpa' } },
+          },
+        ],
+      };
+    }
     throw new Error(`unexpected ${url}`);
   };
   return { get, asked };
@@ -154,6 +168,7 @@ function fakeTfs(): { get: TfsGet; asked: string[] } {
 const northrail = {
   repoUrl: `${C}/Northrail/_git/Northrail`,
   wikiUrl: `${C}/Northrail/_wiki/wikis/Northrail.wiki`,
+  projectManager: 'Leiter Paula (LPA)',
   technicalLead: 'Grantner Dorian (GRA)',
   releases: [
     {
@@ -222,15 +237,23 @@ describe('resolveTfsRepo', () => {
 });
 describe('technical lead (TV)', () => {
   it('reads the Technical Lead row of the responsibilities table', () => {
-    expect(technicalLeadCell(SECURITY_PAGE)).toBe('@<211C0E27-EE27-4BAE-B298-D7A301600A01>');
-    expect(technicalLeadCell('| Technical Lead | Max Muster |')).toBe('Max Muster');
-    expect(technicalLeadCell('| **Technical Lead** |  |')).toBeNull();
-    expect(technicalLeadCell('# no table')).toBeNull();
+    expect(responsibilityCell(SECURITY_PAGE, 'Technical Lead')).toBe(
+      '@<211C0E27-EE27-4BAE-B298-D7A301600A01>',
+    );
+    expect(responsibilityCell(SECURITY_PAGE, 'Project Manager')).toBe(
+      '@<05C9D1B4-130C-46AA-8716-FCDF1A67E9D1>',
+    );
+    expect(responsibilityCell('| Technical Lead | Max Muster |', 'Technical Lead')).toBe(
+      'Max Muster',
+    );
+    expect(responsibilityCell('| **Technical Lead** |  |', 'Technical Lead')).toBeNull();
+    expect(responsibilityCell('# no table', 'Technical Lead')).toBeNull();
   });
 
   it('finds both pages in the wiki and names the mentioned person', async () => {
     const wiki = `${C}/Northrail/_wiki/wikis/Northrail.wiki`;
     expect(await readWikiInfo(wiki, fakeTfs().get)).toEqual({
+      projectManager: northrail.projectManager,
       technicalLead: northrail.technicalLead,
       releases: northrail.releases,
     });
@@ -269,6 +292,7 @@ describe('technical lead (TV)', () => {
       throw new Error(`unexpected ${url}`);
     };
     expect(await readWikiInfo(`${C}/AMIGO/_wiki/wikis/AMIGO.wiki`, get)).toEqual({
+      projectManager: null,
       technicalLead: 'Grantner Dorian (GRA)',
       releases: [],
     });
@@ -277,6 +301,7 @@ describe('technical lead (TV)', () => {
   it('leaves TV and releases empty when the wiki has neither page', async () => {
     const get: TfsGet = async () => ({ path: '/', subPages: [{ path: '/Home', subPages: [] }] });
     expect(await readWikiInfo(`${C}/X/_wiki/wikis/X.wiki`, get)).toEqual({
+      projectManager: null,
       technicalLead: null,
       releases: [],
     });

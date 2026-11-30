@@ -23,6 +23,8 @@ export interface Ticket {
   customerColor: string | null;
   /** Wiki and TV ("Technical Lead") of the project's repository, else the customer's. */
   wikiUrl: string | null;
+  /** Project manager (PL) from the wiki. */
+  projectManager: string | null;
   technicalLead: string | null;
   /** Latest release per system (heading on the wiki's Releases page). */
   releases: Release[];
@@ -91,6 +93,7 @@ export interface Project {
 export interface RepoLink {
   repoUrl: string;
   wikiUrl: string | null;
+  projectManager: string | null;
   technicalLead: string | null;
   releases: Release[];
   contributors: Contributor[];

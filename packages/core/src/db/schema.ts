@@ -55,6 +55,8 @@ export const customers = sqliteTable('customers', {
   /** Wiki of that repository's TFS project, found when the link was saved. */
   wikiUrl: text('wiki_url'),
   /** TV ("Technical Lead") from that wiki's Security Architecture page; refreshed daily. */
+  /** "Project Manager" (PL) from that wiki's Security Architecture page; refreshed hourly. */
+  projectManager: text('project_manager'),
   technicalLead: text('technical_lead'),
   /** Latest release per system from that wiki's Releases page, JSON (Release[]); refreshed hourly. */
   releases: text('releases'),
@@ -78,6 +80,8 @@ export const projects = sqliteTable(
     /** Wiki of that repository's TFS project, found when the link was saved. */
     wikiUrl: text('wiki_url'),
     /** TV ("Technical Lead") from that wiki's Security Architecture page; refreshed daily. */
+    /** "Project Manager" (PL) from that wiki's Security Architecture page; refreshed hourly. */
+    projectManager: text('project_manager'),
     technicalLead: text('technical_lead'),
     /** Latest release per system from that wiki's Releases page, JSON (Release[]). */
     releases: text('releases'),

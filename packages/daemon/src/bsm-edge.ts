@@ -1,6 +1,36 @@
 import { BSM_ORIGIN, OTMA_ORIGIN, type AccountSystem, type BsmFetch } from '@brssupporter/core';
+import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 import type { BrowserContext, Cookie } from 'playwright-core';
+
+/**
+ * Stops Edge processes still running on `profileDir`. A daemon stopped hard (installer update,
+ * Ctrl-C, crash) leaves its headless Edge behind; it keeps the profile locked and every later
+ * launch fails ("browser has been closed"). The profile belongs to this daemon alone, so any
+ * Edge on it at the first launch is such a leftover. Best effort: errors are only logged.
+ */
+export function stopStrayEdge(profileDir: string, log: (msg: string) => void): Promise<void> {
+  const script = `
+$p = Get-CimInstance Win32_Process -Filter "name='msedge.exe'" |
+  Where-Object { $_.CommandLine -and $_.CommandLine.Contains($env:BRS_EDGE_PROFILE) }
+foreach ($x in $p) { Stop-Process -Id $x.ProcessId -Force -ErrorAction SilentlyContinue }
+@($p).Count`;
+  return new Promise((resolve) =>
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-Command', script],
+      // The path travels in the environment: no quoting of user paths in the command.
+      { env: { ...process.env, BRS_EDGE_PROFILE: profileDir }, windowsHide: true, timeout: 20_000 },
+      (err, stdout) => {
+        const n = Number(stdout.trim());
+        if (err) log(`stray Edge check for ${profileDir} failed: ${err.message.split('\n')[0]}`);
+        else if (n > 0) log(`stopped ${n} leftover Edge processes on ${profileDir}`);
+        // Edge needs a moment to release the profile lock.
+        setTimeout(resolve, n > 0 ? 1_000 : 0);
+      },
+    ),
+  );
+}
 
 /** BSM and OTMA run on the same web framework (same API, same Keycloak). */
 interface System {
@@ -106,9 +136,15 @@ function edgeSession(system: System, options: EdgeBsmOptions) {
     // PowerShell); add that if hangs show up in practice.
     await Promise.race([ctx.close().catch(() => undefined), sleep(10_000)]);
   };
+  /** Edge left on this profile by an earlier daemon is stopped once, before the first launch. */
+  let strayChecked = false;
   const context = async () => {
     clearTimeout(idleTimer);
     if (shared) return shared;
+    if (!strayChecked) {
+      strayChecked = true;
+      await stopStrayEdge(profileDir, log);
+    }
     const { chromium } = await import('playwright-core');
     const ctx = await chromium.launchPersistentContext(profileDir, {
       channel: 'msedge',

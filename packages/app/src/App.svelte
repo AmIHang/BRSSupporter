@@ -3,7 +3,12 @@
   import { onMount } from 'svelte';
   import { api, type SyncState, type Ticket, type UpdateInfo } from './lib/api';
   import { customerColor, defaultColor, textOn } from './lib/colors';
-  import { OTMA_TICKET_BASE, otmaResponsiblePerson, otmaStatusLabel } from './lib/otma';
+  import {
+    OTMA_TICKET_BASE,
+    otmaResponsiblePerson,
+    otmaStatusLabel,
+    shortNames,
+  } from './lib/otma';
   import { savedAlwaysOnTop, setAlwaysOnTop } from './lib/pin';
   import Settings from './Settings.svelte';
 
@@ -386,8 +391,18 @@
           </div>
           {#if t.wikiUrl}
             <div class="detail-row">
+              <span class="detail-label">PL</span>
+              <strong title={t.projectManager}
+                >{t.projectManager ? shortNames(t.projectManager) : 'nicht im Wiki gefunden'}</strong
+              >
+            </div>
+            <div class="detail-row">
               <span class="detail-label">TV</span>
-              <strong>{t.technicalLead ?? 'nicht im Wiki (Security Architecture) gefunden'}</strong>
+              <strong title={t.technicalLead}
+                >{t.technicalLead
+                  ? shortNames(t.technicalLead)
+                  : 'nicht im Wiki (Security Architecture) gefunden'}</strong
+              >
               <button
                 class="chip wiki"
                 title="Wiki öffnen: {t.wikiUrl}"
@@ -421,9 +436,9 @@
                 <span
                   class="chip"
                   style="background: {bg}; color: {textOn(bg)}"
-                  title="{p.commits} Commits, {p.pullRequests} Pull-Requests, zuletzt {formatDate(
+                  title="{p.name}: {p.commits} Commits, {p.pullRequests} Pull-Requests, zuletzt {formatDate(
                     p.lastAt,
-                  )}">{p.name}{p.account ? ` (${p.account})` : ''}</span
+                  )}">{p.account ?? p.name}</span
                 >
               {:else}
                 <span class="muted">niemand im letzten Monat</span>

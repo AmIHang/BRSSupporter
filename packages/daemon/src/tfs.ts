@@ -68,6 +68,8 @@ export interface Release {
 
 /** What BRSSupporter reads from a project wiki. */
 export interface WikiInfo {
+  /** "Project Manager" (PL) from the Security Architecture page; null = not found. */
+  projectManager: string | null;
   /** "Technical Lead" (TV) from the Security Architecture page; null = not found. */
   technicalLead: string | null;
   /** Latest release per system from the Releases page; [] = no page or no release. */
@@ -99,7 +101,12 @@ export interface TfsRepo extends RepoInfo {
 }
 
 const enc = encodeURIComponent;
-const NO_REPO_INFO: RepoInfo = { technicalLead: null, releases: [], contributors: [] };
+const NO_REPO_INFO: RepoInfo = {
+  projectManager: null,
+  technicalLead: null,
+  releases: [],
+  contributors: [],
+};
 
 /**
  * Checks a Git repository link and completes it: the short form <collection>/_git/<repo> gets its
@@ -172,11 +179,14 @@ function pagePaths(page: unknown): string[] {
 }
 
 /**
- * Cell of the "Technical Lead" row of a markdown table, e.g.
- * `| **Technical Lead** | @<211C0E27-…>  |`; null when the page has no such row.
+ * Cell of a role's row in a markdown table, e.g. `| **Technical Lead** | @<211C0E27-…>  |` for
+ * "Technical Lead"; null when the page has no such row or it is empty.
  */
-export function technicalLeadCell(markdown: string): string | null {
-  const row = /^\s*\|\s*\**\s*Technical Lead\s*\**\s*\|([^|\n]*)/im.exec(markdown);
+export function responsibilityCell(markdown: string, role: string): string | null {
+  const name = role.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const row = new RegExp(`^\\s*\\|\\s*\\**\\s*${name}\\s*\\**\\s*\\|([^|\\n]*)`, 'im').exec(
+    markdown,
+  );
   const cell = row?.[1]?.trim();
   return cell ? cell : null;
 }
@@ -221,9 +231,9 @@ export function latestReleases(markdown: string): Release[] {
 }
 
 /**
- * TV and latest releases from a project wiki: "Technical Lead" on the Security Architecture
- * page (TFS mentions @<identity id> become "Name (ACCOUNT)") and the Releases page. Pages are
- * found on any level; a missing page only leaves its part empty.
+ * Project manager (PL), TV and latest releases from a project wiki: "Project Manager" and
+ * "Technical Lead" on the Security Architecture page (TFS mentions become "Name (ACCOUNT)") and
+ * the Releases page. Pages are found on any level; a missing page only leaves its part empty.
  */
 export async function readWikiInfo(wikiUrl: string, get: TfsGet): Promise<WikiInfo> {
   const m = /^(.*\/tfs\/[^/]+)(\/[^/]+)\/_wiki\/wikis\/([^/]+)$/.exec(wikiUrl);
@@ -238,42 +248,49 @@ export async function readWikiInfo(wikiUrl: string, get: TfsGet): Promise<WikiIn
     return pageSchema.parse(page).content ?? '';
   };
 
-  const releases = latestReleases(await content('releases'));
-  const cell = technicalLeadCell(await content('security architecture'));
-  if (!cell) return { technicalLead: null, releases };
-  // TFS mentions come as @<identity id> or as @<DOMAIN\account>, depending on how they were typed.
-  const mentions = [...cell.matchAll(/@<([^>]+)>/g)].map((x) => x[1]!.trim());
-  if (!mentions.length) {
-    return { technicalLead: cell.replace(/[*_`]/g, '').trim() || null, releases };
-  }
-  const isId = (m: string) => /^[0-9a-f-]{36}$/i.test(m);
-  const ids = mentions.filter(isId);
-  const byId = ids.length
-    ? identitiesSchema.parse(
-        await get(`${collection}/_apis/identities?identityIds=${ids.join(',')}&${API}`),
-      ).value
-    : [];
   const label = (i: z.infer<typeof identitiesSchema>['value'][number]) => {
     const account = i.properties?.Account?.$value;
     return account ? `${i.providerDisplayName} (${account.toUpperCase()})` : i.providerDisplayName;
   };
-  const names: string[] = [];
-  for (const m of mentions) {
-    if (isId(m)) {
-      const i = byId.find((x) => x.id.toLowerCase() === m.toLowerCase());
+  /** The people of a table cell: mentions resolved, plain text as written. */
+  const people = async (cell: string | null): Promise<string | null> => {
+    if (!cell) return null;
+    // TFS mentions come as @<identity id> or as @<DOMAIN\account>, depending on how they were typed.
+    const mentions = [...cell.matchAll(/@<([^>]+)>/g)].map((x) => x[1]!.trim());
+    if (!mentions.length) return cell.replace(/[*_`]/g, '').trim() || null;
+    const isId = (m: string) => /^[0-9a-f-]{36}$/i.test(m);
+    const ids = mentions.filter(isId);
+    const byId = ids.length
+      ? identitiesSchema.parse(
+          await get(`${collection}/_apis/identities?identityIds=${ids.join(',')}&${API}`),
+        ).value
+      : [];
+    const names: string[] = [];
+    for (const m of mentions) {
+      if (isId(m)) {
+        const i = byId.find((x) => x.id.toLowerCase() === m.toLowerCase());
+        names.push(i ? label(i) : m);
+        continue;
+      }
+      const found = identitiesSchema.parse(
+        await get(
+          `${collection}/_apis/identities?searchFilter=AccountName&filterValue=${enc(m)}&${API}`,
+        ),
+      ).value;
+      // Several identities per account are possible (old ones): the active one wins.
+      const i = found.find((x) => x.isActive) ?? found[0];
       names.push(i ? label(i) : m);
-      continue;
     }
-    const found = identitiesSchema.parse(
-      await get(
-        `${collection}/_apis/identities?searchFilter=AccountName&filterValue=${enc(m)}&${API}`,
-      ),
-    ).value;
-    // Several identities per account are possible (old ones): the active one wins.
-    const i = found.find((x) => x.isActive) ?? found[0];
-    names.push(i ? label(i) : m);
-  }
-  return { technicalLead: names.join(', '), releases };
+    return names.join(', ');
+  };
+
+  const releases = latestReleases(await content('releases'));
+  const security = await content('security architecture');
+  return {
+    projectManager: await people(responsibilityCell(security, 'Project Manager')),
+    technicalLead: await people(responsibilityCell(security, 'Technical Lead')),
+    releases,
+  };
 }
 
 const repoSchema = z.looseObject({ defaultBranch: z.string().nullish() });
@@ -397,6 +414,7 @@ export async function readRepoInfo(
   const wiki = wikiUrl ? await readWikiInfo(wikiUrl, get) : NO_REPO_INFO;
   const since = new Date(now.getTime() - CONTRIBUTOR_DAYS * 86_400_000);
   return {
+    projectManager: wiki.projectManager,
     technicalLead: wiki.technicalLead,
     releases: wiki.releases,
     contributors: await readContributors(repoUrl, get, since),

@@ -99,17 +99,20 @@ Blocker stehen immer oben und sind rot markiert, danach die zuletzt geänderten.
 | Zeile             | Inhalt                                                                                                                                                                       |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Installation**  | Die betroffene Installation laut BSM (z. B. PROD, QS)                                                                                                                        |
+| **PL**            | Project Manager laut Wiki-Seite „Security Architecture“                                                                                                                      |
 | **TV**            | Technical Lead laut Wiki-Seite „Security Architecture“, daneben **Wiki** (öffnet das Projekt-Wiki)                                                                           |
 | **Releases**      | Zuletzt releaste Version pro System mit Datum laut Wiki-Seite „Releases“. Das System der betroffenen Installation ist hervorgehoben; Klick öffnet den Build im TFS.          |
 | **Aktiv (Monat)** | Wer in den letzten 31 Tagen auf den Standard-Branch (main/master) committet oder einen Pull-Request dorthin erstellt hat. Tooltip: Anzahl Commits, PRs und letzte Aktivität. |
 
-TV, Wiki, Releases und Aktive gibt es nur, wenn für das Projekt oder den Kunden ein **Repo-Link**
-hinterlegt ist (siehe [Projekte und Repo-Links](#projekte-und-repo-links)).
+Personen stehen in den Details nur als Kürzel (z. B. `GRA`), der volle Name im Tooltip.
+
+PL, TV, Wiki, Releases und Aktive gibt es nur, wenn für das Projekt oder den Kunden ein
+**Repo-Link** hinterlegt ist (siehe [Projekte und Repo-Links](#projekte-und-repo-links)).
 
 ### Was das Wiki dafür braucht
 
-- Eine Seite **„Security Architecture“** (beliebige Ebene) mit einer Tabellenzeile
-  `| **Technical Lead** | @Person |`. Die Erwähnung darf im Wiki als Person (`@<…-ID>`) oder als
+- Eine Seite **„Security Architecture“** (beliebige Ebene) mit den Tabellenzeilen
+  `| **Project Manager** | @Person |` und `| **Technical Lead** | @Person |`. Die Erwähnung darf im Wiki als Person (`@<…-ID>`) oder als
   Windows-Konto (`@<BOOM\gra>`) stehen; beides wird zu „Name (KÜRZEL)“. Normaler Text wird so
   übernommen.
 - Eine Seite **„Releases“** mit je einer Überschrift pro System (`# PROD`, `# QS`, …) und darunter
@@ -157,22 +160,23 @@ Alle BSM-Projekte, gruppiert nach Kunde.
 | BSM-Tickets (Änderungen)          | alle X Minuten (Einstellung, Standard 5), ⟳ sofort                        | BSM               |
 | OTMA-Nummer                       | mit dem BSM-Abruf, für Tickets „Neu“ und „In Bearbeitung“                 | BSM               |
 | OTMA-Verantwortlicher und -Status | mit jedem Abruf: alle Tickets „In Bearbeitung“ und jedes mit neuem Status | OTMA              |
-| TV, Releases, Aktive              | beim Speichern des Repo-Links und stündlich                               | Windows-Anmeldung |
+| PL, TV, Releases, Aktive          | beim Speichern des Repo-Links und stündlich                               | Windows-Anmeldung |
 | Neue BRSSupporter-Version         | höchstens alle 6 Stunden                                                  | – (öffentlich)    |
 
 Die Liste im Fenster lädt sich alle 15 Sekunden und beim Zurückkehren ins Fenster neu.
 
 ## Probleme und Meldungen
 
-| Meldung                                          | Bedeutung / Abhilfe                                                                                |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| **Daemon nicht erreichbar**                      | Der Dienst läuft (noch) nicht. Kurz nach dem Start normal; sonst die App schließen und neu öffnen. |
-| **BSM: keine Anmeldung in den Einstellungen …**  | BSM-Anmeldung eintragen.                                                                           |
-| **…-Anmeldung mit … fehlgeschlagen / abgelehnt** | Passwort falsch oder Konto gesperrt. In den Einstellungen korrigieren und speichern.               |
-| **OTMA-Sync fehlgeschlagen**                     | OTMA nicht erreichbar oder OTMA-Anmeldung fehlt/falsch; die BSM-Liste ist trotzdem aktuell.        |
-| **TV: nicht im Wiki (Security Architecture) …**  | Seite oder Zeile „Technical Lead“ fehlt im Wiki.                                                   |
-| **Releases: keine im Wiki**                      | Seite „Releases“ fehlt oder hat keine Tabelle mit `Date`/`Version`.                                |
-| **Kein TFS-Repo mit Wiki hinterlegt**            | Für Projekt und Kunde ist kein Repo-Link gespeichert.                                              |
+| Meldung                                          | Bedeutung / Abhilfe                                                                                                                                                                                              |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Daemon nicht erreichbar**                      | Der Dienst läuft (noch) nicht. Kurz nach dem Start normal; sonst die App schließen und neu öffnen.                                                                                                               |
+| **BSM: keine Anmeldung in den Einstellungen …**  | BSM-Anmeldung eintragen.                                                                                                                                                                                         |
+| **…-Anmeldung mit … fehlgeschlagen / abgelehnt** | Passwort falsch oder Konto gesperrt. In den Einstellungen korrigieren und speichern.                                                                                                                             |
+| **OTMA-Sync fehlgeschlagen**                     | OTMA nicht erreichbar oder OTMA-Anmeldung fehlt/falsch; die BSM-Liste ist trotzdem aktuell.                                                                                                                      |
+| **… browser has been closed**                    | Edge für BSM/OTMA ließ sich nicht starten. Läuft der Dienst zweimal (z. B. installiert und von Hand gestartet), einen beenden. Edge-Reste eines hart beendeten Dienstes räumt er beim nächsten Start selbst weg. |
+| **TV: nicht im Wiki (Security Architecture) …**  | Seite oder Zeile „Technical Lead“ fehlt im Wiki.                                                                                                                                                                 |
+| **Releases: keine im Wiki**                      | Seite „Releases“ fehlt oder hat keine Tabelle mit `Date`/`Version`.                                                                                                                                              |
+| **Kein TFS-Repo mit Wiki hinterlegt**            | Für Projekt und Kunde ist kein Repo-Link gespeichert.                                                                                                                                                            |
 
 Das Protokoll des Dienstes steht in `%LOCALAPPDATA%\BRSSupporter\logs\daemon.log`.
 

@@ -51,6 +51,7 @@ function setup(takeOver: (number: string) => Promise<void> = async () => undefin
       return {
         repoUrl: `${m[1]}/${project}/_git/${m[3]}`,
         wikiUrl: `${m[1]}/${project}/_wiki`,
+        projectManager: null,
         technicalLead: `TV ${project}`,
         releases: [],
         contributors: [],
@@ -120,6 +121,7 @@ describe('REST', () => {
     expect(res.body.repo).toEqual({
       repoUrl: `${C}/ELL/_git/ELL`,
       wikiUrl: `${C}/ELL/_wiki`,
+      projectManager: null,
       technicalLead: 'TV ELL',
       releases: [],
       contributors: [],

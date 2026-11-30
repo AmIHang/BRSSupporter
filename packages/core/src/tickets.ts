@@ -62,6 +62,7 @@ export interface Contributor {
 
 /** What is read about a repository: TV and latest releases (wiki), recent contributors. */
 export interface RepoInfo {
+  projectManager: string | null;
   technicalLead: string | null;
   releases: Release[];
   contributors: Contributor[];
@@ -86,6 +87,7 @@ const repoColumns = (repo: RepoLink | null) => ({
   ...infoColumns(repo),
 });
 const infoColumns = (info: RepoInfo | null) => ({
+  projectManager: info?.projectManager ?? null,
   technicalLead: info?.technicalLead ?? null,
   releases: info ? JSON.stringify(info.releases) : null,
   contributors: info ? JSON.stringify(info.contributors) : null,
@@ -219,6 +221,8 @@ export interface Ticket {
   /** Wiki, TV and latest releases that apply to the ticket's project (its own repository, else
    * the customer's). */
   wikiUrl: string | null;
+  /** Project manager (PL) and TV ("Technical Lead") from that wiki. */
+  projectManager: string | null;
   technicalLead: string | null;
   releases: Release[];
   /** Who committed to or opened pull requests into the default branch in the last month. */
@@ -272,6 +276,7 @@ export class TicketService {
           customer: applications.customer,
           customerColor: customers.color,
           wikiUrl: applying<string>(projects.wikiUrl, customers.wikiUrl),
+          projectManager: applying<string>(projects.projectManager, customers.projectManager),
           technicalLead: applying<string>(projects.technicalLead, customers.technicalLead),
           releases: applying<string>(projects.releases, customers.releases),
           contributors: applying<string>(projects.contributors, customers.contributors),

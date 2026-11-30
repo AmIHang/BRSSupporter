@@ -1,0 +1,3 @@
+# Written by scripts/build-sidecar.mjs: watching them makes `tauri dev` rebuild once per file.
+binaries/
+resources/

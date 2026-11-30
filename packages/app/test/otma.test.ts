@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { otmaResponsibleNow, otmaResponsiblePerson, otmaStatusLabel } from '../src/lib/otma';
+import {
+  otmaResponsibleNow,
+  otmaResponsiblePerson,
+  otmaStatusLabel,
+  shortNames,
+} from '../src/lib/otma';
+
+describe('shortNames', () => {
+  it('keeps only the short names in parentheses', () => {
+    expect(shortNames('Grantner Dorian (GRA)')).toBe('GRA');
+    expect(shortNames('Grantner Dorian (GRA), Hammer Philipp (HAM)')).toBe('GRA, HAM');
+    expect(shortNames('Max Muster')).toBe('Max Muster');
+  });
+});
 
 describe('otmaResponsiblePerson', () => {
   it('treats the support queue like nobody', () => {
