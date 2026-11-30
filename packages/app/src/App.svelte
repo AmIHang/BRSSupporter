@@ -371,13 +371,7 @@
         {/if}
       </div>
       <div class="muted">
-        {[
-          t.applicationName,
-          t.categoryName,
-          t.handler ?? 'nicht zugewiesen',
-        ]
-          .filter(Boolean)
-          .join(' · ')}
+        {[t.applicationName, t.categoryName].filter(Boolean).join(' · ')}
       </div>
       <div class="line muted">
         Erstellt {formatDate(t.createDate)} · Geändert {formatDate(t.changeDate)}

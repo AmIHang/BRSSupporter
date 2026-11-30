@@ -21,10 +21,15 @@ function resolve(t: Theme): 'light' | 'dark' {
 /** Sets the colors (app.css: `data-theme`) and the window's title bar, and remembers the choice. */
 export function applyTheme(t: Theme): void {
   document.documentElement.dataset.theme = resolve(t);
-  // null: the title bar follows Windows again. Not available outside Tauri (browser preview).
-  void getCurrentWindow()
-    .setTheme(t === 'system' ? null : t)
-    .catch(() => undefined);
+  // null: the title bar follows Windows again. Outside Tauri (browser preview) getCurrentWindow
+  // throws right away, not in the promise.
+  try {
+    void getCurrentWindow()
+      .setTheme(t === 'system' ? null : t)
+      .catch(() => undefined);
+  } catch {
+    // No window to theme.
+  }
   try {
     localStorage.setItem(KEY, t);
   } catch {

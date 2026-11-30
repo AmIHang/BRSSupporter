@@ -87,7 +87,7 @@ Die Filter gelten nur bis zum Neustart der App.
 („HAM -> GRA“) steht der neue Verantwortliche da. „BRS Support“ gilt als niemand – dann gibt es
 keinen Chip.
 
-**Darunter:** Applikation · Kategorie · Bearbeiter in BSM, dann Erstellt/Geändert und rechts
+**Darunter:** Applikation · Kategorie, dann Erstellt/Geändert und rechts
 **Details ▾**.
 
 Blocker stehen immer oben und sind rot markiert, danach die zuletzt geänderten.
