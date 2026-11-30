@@ -18,6 +18,8 @@ export interface Ticket {
   otmaResponsible: string | null;
   /** Status of the OTMA ticket, refreshed with the responsible person. */
   otmaStatus: string | null;
+  /** Hidden by the user (ISO); null = shown. Any change in BSM or OTMA shows it again. */
+  hiddenAt: string | null;
   /** Newest OTMA activity (ISO): last comment or last seen change of responsible/status. */
   otmaActivityAt: string | null;
   customer: string | null;
@@ -150,6 +152,9 @@ export const api = {
   /** full: everything instead of the changes since the last run. */
   sync: (full = false) => call<SyncState>('/api/sync', 'POST', { full }),
   /** Takes the ticket over in BSM (assigns it to the stored BSM account); takes a few seconds. */
+  /** Hide a ticket (or show it again); any later change in BSM or OTMA shows it again. */
+  setTicketHidden: (number: string, hidden: boolean) =>
+    call<void>(`/api/tickets/${encodeURIComponent(number)}/hidden`, 'PUT', { hidden }),
   acceptTicket: (number: string) =>
     call<unknown>(`/api/tickets/${encodeURIComponent(number)}/accept`, 'POST'),
   settings: () => call<Settings>('/api/settings'),

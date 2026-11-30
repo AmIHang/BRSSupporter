@@ -81,6 +81,18 @@ describe('REST', () => {
     expect(res.body.tickets.map((t: { number: string }) => t.number)).toEqual(['ELLBg0169']);
   });
 
+  it('hides and shows a ticket', async () => {
+    const { app, core } = setup();
+    const put = (number: string, body: object) =>
+      request(app).put(`/api/tickets/${number}/hidden`).set('Host', '127.0.0.1:47910').send(body);
+    expect((await put('ELLBg0169', { hidden: true })).status).toBe(204);
+    expect(core.tickets.list()[0]!.hiddenAt).not.toBeNull();
+    expect((await put('ELLBg0169', { hidden: false })).status).toBe(204);
+    expect(core.tickets.list()[0]!.hiddenAt).toBeNull();
+    expect((await put('ELLBg0169', { hidden: 'yes' })).status).toBe(400);
+    expect((await put('NOPEg0001', { hidden: true })).status).toBe(404);
+  });
+
   it('rejects foreign hosts and origins', async () => {
     const { app } = setup();
     expect((await request(app).get('/api/tickets').set('Host', 'evil.example:47910')).status).toBe(

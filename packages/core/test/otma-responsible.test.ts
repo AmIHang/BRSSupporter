@@ -226,3 +226,49 @@ describe('OTMA activity (days without change)', () => {
     expect(activity()).toBe(later); // a newer comment wins
   });
 });
+
+describe('hiding tickets', () => {
+  it('hides a ticket until it changes in BSM or OTMA', () => {
+    const core = createCore({ databaseFile: ':memory:' });
+    const hidden = () => core.tickets.list().find((t) => t.number === 'A1')!.hiddenAt !== null;
+    core.tickets.applySnapshot([ticket('A1', 'inprocess')], []);
+    core.tickets.setOtmaNumber('A1', '101');
+    const info = { responsible: 'GRA', status: 'Zugewiesen', lastCommentAt: null };
+    core.tickets.setOtmaInfo('A1', info);
+
+    expect(core.tickets.setHidden('A1', true)).toBe(true);
+    expect(hidden()).toBe(true);
+    expect(core.tickets.setHidden('NOPE', true)).toBe(false);
+
+    // Same BSM state and same OTMA state: stays hidden.
+    core.tickets.applySnapshot([ticket('A1', 'inprocess')], []);
+    core.tickets.setOtmaInfo('A1', info);
+    expect(hidden()).toBe(true);
+
+    // OTMA responsible changes: shown again.
+    core.tickets.setOtmaInfo('A1', { ...info, responsible: 'HAM' });
+    expect(hidden()).toBe(false);
+
+    // A new OTMA comment: shown again.
+    core.tickets.setHidden('A1', true);
+    core.tickets.setOtmaInfo('A1', {
+      ...info,
+      responsible: 'HAM',
+      lastCommentAt: '2026-11-30T08:00:00Z',
+    });
+    expect(hidden()).toBe(false);
+
+    // Changed in BSM: shown again.
+    core.tickets.setHidden('A1', true);
+    core.tickets.applySnapshot(
+      [{ ...ticket('A1', 'inprocess'), changeDate: '2026-11-30T09:00:00Z' }],
+      [],
+    );
+    expect(hidden()).toBe(false);
+
+    // Shown again by hand.
+    core.tickets.setHidden('A1', true);
+    core.tickets.setHidden('A1', false);
+    expect(hidden()).toBe(false);
+  });
+});

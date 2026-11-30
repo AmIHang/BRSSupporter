@@ -37,6 +37,37 @@ export function saveIdleScale(s: IdleScale): void {
   }
 }
 
+/** OTMA status groups (otmaStatusLabel; "Unbekannt" = none) that show the days chip. */
+export const IDLE_STATUS_GROUPS = [
+  'In Arbeit',
+  'Abgearbeitet',
+  'Freigegeben',
+  'Erledigt',
+  'Unbekannt',
+];
+export const DEFAULT_IDLE_STATUSES = ['In Arbeit'];
+const STATUSES_KEY = 'brssupporter.idle-statuses';
+
+/** Remembered choice; only known groups, the default when none is stored (or readable). */
+export function savedIdleStatuses(): string[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(STATUSES_KEY) ?? 'null');
+    return Array.isArray(v)
+      ? v.filter((g) => IDLE_STATUS_GROUPS.includes(g))
+      : DEFAULT_IDLE_STATUSES;
+  } catch {
+    return DEFAULT_IDLE_STATUSES;
+  }
+}
+
+export function saveIdleStatuses(groups: string[]): void {
+  try {
+    localStorage.setItem(STATUSES_KEY, JSON.stringify(groups));
+  } catch {
+    // storage unavailable: the choice just is not remembered
+  }
+}
+
 /**
  * Hue for the days chip: 120 (green) at 0 days, 30 (orange) at `orange` days, 0 (red) from
  * `red` days on; linear in between.
@@ -51,6 +82,7 @@ interface Searchable {
   number: string;
   otmaNumber: string | null;
   otmaResponsible: string | null;
+  otmaStatus: string | null;
   /** Newest OTMA activity (ISO); the "days without OTMA change" are counted from it. */
   otmaActivityAt: string | null;
 }
@@ -80,7 +112,15 @@ const COMPARE: Record<string, (a: number, b: number) => boolean> = {
   '==': (a, b) => a === b,
 };
 
-export function parseSearch(query: string, now = Date.now()): Search {
+/**
+ * `showsDays`: whether a ticket shows the days chip (the OTMA statuses chosen in the settings);
+ * day comparisons only match those, like what the list shows.
+ */
+export function parseSearch(
+  query: string,
+  now = Date.now(),
+  showsDays: (t: Searchable) => boolean = () => true,
+): Search {
   const invalid: string[] = [];
   const tests = query
     // "> 5" is read as ">5"; a written-out "und" is allowed but changes nothing (all words must
@@ -100,6 +140,7 @@ export function parseSearch(query: string, now = Date.now()): Search {
         return (t) =>
           !!t.otmaNumber &&
           !!t.otmaActivityAt &&
+          showsDays(t) &&
           COMPARE[op!]!(daysSince(t.otmaActivityAt, now), Number(n));
       }
       let re: RegExp;

@@ -1,0 +1,1 @@
+ALTER TABLE `tickets` ADD `hidden_at` text;

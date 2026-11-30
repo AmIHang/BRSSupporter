@@ -9,6 +9,7 @@ import {
 import express from 'express';
 import { z } from 'zod';
 import { errorText } from './bsm-edge.js';
+import { TICKET_NUMBER } from './takeover.js';
 import { DEFAULT_ALLOWED_ORIGINS, hostCheck, originCheck } from './http/security.js';
 import type { UpdateInfo } from './update.js';
 
@@ -102,6 +103,17 @@ export function createApp(deps: AppDeps): express.Express {
   });
   app.get('/api/tickets', (_req, res) => {
     res.json({ tickets: deps.core.tickets.list() });
+  });
+  /** Hide a ticket (or show it again); any later change in BSM or OTMA shows it again anyway. */
+  app.put('/api/tickets/:number/hidden', express.json(), (req, res) => {
+    const body = z.object({ hidden: z.boolean() }).safeParse(req.body);
+    if (!TICKET_NUMBER.test(req.params.number) || !body.success) {
+      return void res.status(400).json({ error: 'invalid_body' });
+    }
+    if (!deps.core.tickets.setHidden(req.params.number, body.data.hidden)) {
+      return void res.status(404).json({ error: 'ticket_not_found' });
+    }
+    res.status(204).end();
   });
   /** Only tickets the list shows as new; BSM is asked again before anything is clicked. */
   app.post('/api/tickets/:number/accept', async (req, res) => {

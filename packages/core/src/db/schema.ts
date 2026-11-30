@@ -34,6 +34,8 @@ export const tickets = sqliteTable('tickets', {
   otmaChangedAt: text('otma_changed_at'),
   /** Set when a complete snapshot no longer contains the ticket (left the filter). */
   goneAt: text('gone_at'),
+  /** Hidden by the user (ISO); cleared again by any change in BSM or OTMA. */
+  hiddenAt: text('hidden_at'),
 });
 
 /** BSM applications accessible by the user, with their customer (GET /personal/api/application). */

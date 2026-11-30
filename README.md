@@ -50,6 +50,8 @@ Ohne Anmeldung zeigt die Liste nichts. Unter **⚙ Einstellungen**:
 
 ## Die Ticketliste
 
+![Ticketliste mit Filtern und Suche (Beispieldaten)](docs/screenshots/liste.jpg)
+
 ### Kopfzeile
 
 - **Titel und Version**
@@ -57,32 +59,32 @@ Ohne Anmeldung zeigt die Liste nichts. Unter **⚙ Einstellungen**:
 - **BSM-Sync fehlgeschlagen / OTMA-Sync fehlgeschlagen** – Fehlertext im Tooltip
 - **📌** immer im Vordergrund, **⟳** jetzt abrufen, **⚙** Einstellungen
 
-### Filter (drei Zeilen)
+### Filter
 
 Jede Blase blendet ihren Wert per Klick aus oder wieder ein (ausgeblendet = blass und
 durchgestrichen). Die Zahl in Klammern ist die Anzahl der Tickets.
 
-| Zeile           | Filter                                                                                                                                                                             |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Kategorie**   | Bug / CR / Frage. Dahinter **Verteilt** mit drei Stufen pro Klick: alle → nur verteilte → nur nicht verteilte. _Verteilt_ = in OTMA einer Person zugewiesen (nicht „BRS Support“). |
-| **BSM-Status**  | Neu, In Bearbeitung, Ausgeliefert, … – standardmäßig nur Neu und In Bearbeitung                                                                                                    |
-| **OTMA-Status** | In Arbeit, Abgearbeitet, Freigegeben, Erledigt, Unbekannt (kein OTMA-Ticket oder Status noch nicht gelesen); jede Gruppe hat ihre Farbe, dieselbe wie beim OTMA-Status am Ticket   |
-| **Suche**       | Freitext nach BSM-/OTMA-Nummer und @Kürzel, siehe [Suche](#suche)                                                                                                                  |
+| Zeile           | Filter                                                                                                                                                                                                                                                           |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Kategorie**   | Bug / CR / Frage. Dahinter **Verteilt** mit drei Stufen pro Klick: alle → nur verteilte → nur nicht verteilte. _Verteilt_ = in OTMA einer Person zugewiesen (nicht „BRS Support“). Dann **Ausgeblendete (n)**: zeigt ausgeblendete Tickets zusätzlich (gedimmt). |
+| **BSM-Status**  | Neu, In Bearbeitung, Ausgeliefert, … – standardmäßig nur Neu und In Bearbeitung                                                                                                                                                                                  |
+| **OTMA-Status** | In Arbeit, Abgearbeitet, Freigegeben, Erledigt, Unbekannt (kein OTMA-Ticket oder Status noch nicht gelesen); jede Gruppe hat ihre Farbe, dieselbe wie beim OTMA-Status am Ticket                                                                                 |
+| **Suche**       | Freitext nach BSM-/OTMA-Nummer und @Kürzel, siehe [Suche](#suche)                                                                                                                                                                                                |
 
 ### Suche
 
 Das Feld **Suche** unter den Filtern sucht nach Ticketnummern, Verantwortlichen und Tagen ohne OTMA-Änderung. Mehrere Begriffe mit Leerzeichen trennen, alle müssen passen (ein ausgeschriebenes `und` ist erlaubt, ändert aber nichts). Groß-/Kleinschreibung ist
 egal.
 
-| Eingabe        | findet                                                                                                                                                                                                                                      |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ELLBg01`      | Tickets, deren BSM- oder OTMA-Nummer das enthält                                                                                                                                                                                            |
-| `^(ELL\|AMS)`  | Regulärer Ausdruck auf BSM- oder OTMA-Nummer (hier: BSM-Nummern, die mit ELL oder AMS beginnen)                                                                                                                                             |
-| `1790`         | auch OTMA-Nummern, z. B. 179084                                                                                                                                                                                                             |
-| `@HAM`         | Tickets mit OTMA-Verantwortlichem HAM (auch nach einer Übergabe; `@HA` reicht)                                                                                                                                                              |
-| `@HAM ELL`     | beides zusammen                                                                                                                                                                                                                             |
-| `>10`, `<5`    | Tickets, deren OTMA-Ticket sich seit mehr als 10 bzw. weniger als 5 Tagen nicht geändert hat (die Zahl am Verantwortlichen-Chip); auch `>=`, `<=`, `=`/`==`, Leerzeichen nach dem Zeichen erlaubt (`> 5`). Tickets ohne Zahl fallen heraus. |
-| `@GRA und > 5` | alles zusammen: GRA verantwortlich und seit mehr als 5 Tagen keine OTMA-Änderung                                                                                                                                                            |
+| Eingabe        | findet                                                                                                                                                                                                                                                                                               |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ELLBg01`      | Tickets, deren BSM- oder OTMA-Nummer das enthält                                                                                                                                                                                                                                                     |
+| `^(ELL\|AMS)`  | Regulärer Ausdruck auf BSM- oder OTMA-Nummer (hier: BSM-Nummern, die mit ELL oder AMS beginnen)                                                                                                                                                                                                      |
+| `1790`         | auch OTMA-Nummern, z. B. 179084                                                                                                                                                                                                                                                                      |
+| `@HAM`         | Tickets mit OTMA-Verantwortlichem HAM (auch nach einer Übergabe; `@HA` reicht)                                                                                                                                                                                                                       |
+| `@HAM ELL`     | beides zusammen                                                                                                                                                                                                                                                                                      |
+| `>10`, `<5`    | Tickets, deren OTMA-Ticket sich seit mehr als 10 bzw. weniger als 5 Tagen nicht geändert hat (die Zahl im Chip „5 T“); auch `>=`, `<=`, `=`/`==`, Leerzeichen nach dem Zeichen erlaubt (`> 5`). Tickets ohne Zahl fallen heraus – auch die, deren OTMA-Status die Zahl laut Einstellung nicht zeigt. |
+| `@GRA und > 5` | alles zusammen: GRA verantwortlich und seit mehr als 5 Tagen keine OTMA-Änderung                                                                                                                                                                                                                     |
 
 Ist ein Begriff kein gültiger regulärer Ausdruck (z. B. `g0189(`), wird das Feld rot und der
 Begriff als normaler Text gesucht. Neben dem Feld steht die Zahl der Treffer.
@@ -103,12 +105,19 @@ Die Filter und die Suche gelten nur bis zum Neustart der App.
   weist das Ticket in BSM deinem BSM-Konto zu. Hat es inzwischen jemand anderes übernommen, passiert
   nichts.
 
-**Zweite Zeile:** Titel, rechts der **OTMA-Verantwortliche** als farbiger Chip. Bei einer Übergabe
-(„HAM -> GRA“) steht der neue Verantwortliche da. „BRS Support“ gilt als niemand – dann gibt es
-keinen Chip. Daran angehängt **„5 T“**: seit so vielen Tagen hat sich das OTMA-Ticket nicht
-geändert. Gezählt ab dem neuesten Ereignis: letzter OTMA-Kommentar oder letzter Wechsel von
-OTMA-Status bzw. -Verantwortlichem (OTMA selbst liefert kein Änderungsdatum; Wechsel bemerkt
-BRSSupporter beim Abruf, also erst seit Version 0.1.2). Gibt es keins von beiden (kein Kommentar, noch kein Wechsel gesehen), zählt ersatzweise die Erstellung des BSM-Tickets – der Tooltip sagt das dann. Genaues Datum im Tooltip. Die Farbe zeigt, wie dringend es ist: grün bei 0 Tagen, orange bei 3, rot ab 7 (einstellbar unter ⚙ → Darstellung).
+**Zweite Zeile:** der Titel, rechts zwei Chips:
+
+- **OTMA-Verantwortlicher** (ganz rechts, farbig nach Kürzel). Bei einer Übergabe („HAM -> GRA“)
+  steht der neue Verantwortliche da. „BRS Support“ gilt als niemand – dann gibt es keinen Chip.
+- **„5 T“** links daneben: seit so vielen Tagen hat sich das OTMA-Ticket nicht geändert.
+  - Gezählt ab dem neuesten Ereignis: letzter OTMA-Kommentar oder letzter Wechsel von OTMA-Status
+    bzw. -Verantwortlichem (OTMA selbst liefert kein Änderungsdatum; Wechsel bemerkt BRSSupporter
+    beim Abruf, also erst seit Version 0.1.2).
+  - Gibt es keins von beiden, zählt ersatzweise die Erstellung des BSM-Tickets. Genaues Datum und
+    Grundlage im Tooltip.
+  - Die Farbe zeigt, wie dringend es ist: grün bei 0 Tagen, orange bei 3, rot ab 7 (einstellbar
+    unter ⚙ → Darstellung).
+  - Steht nur bei den dort gewählten OTMA-Status (Standard: nur In Arbeit).
 
 **Darunter:** Applikation · Kategorie, dann Erstellt/Geändert und rechts
 **Details ▾**.
@@ -117,7 +126,15 @@ Blocker stehen immer oben und sind rot markiert, danach die zuletzt geänderten.
 
 ## Ticket-Details
 
-**Details ▾** klappt pro Ticket auf:
+**Details ▾** klappt pro Ticket auf.
+
+![Aufgeklappte Ticket-Details (Beispieldaten)](docs/screenshots/details.jpg)
+
+Ganz unten rechts steht **Ausblenden**: Das
+Ticket verschwindet aus der Liste, bis sich daran etwas ändert – in BSM (neuer Stand beim Abruf)
+oder in OTMA (neuer Kommentar, anderer Status oder Verantwortlicher). Dann ist es von selbst wieder
+da. Mit dem Filter **Ausgeblendete** in der ersten Filterzeile sieht man sie trotzdem (gedimmt) und
+kann sie mit **Einblenden** zurückholen.
 
 | Zeile             | Inhalt                                                                                                                                                                                                         |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -149,9 +166,15 @@ PL, TV, Wiki, Releases und Aktive gibt es nur, wenn für das Projekt oder den Ku
 
 ### Darstellung
 
+![Einstellungen, Abschnitt Darstellung](docs/screenshots/einstellungen.jpg)
+
 **Design:** System (folgt Windows), Hell oder Dunkel.
 
-**Tage ohne OTMA-Änderung:** ab wie vielen Tagen die Zahl am OTMA-Verantwortlichen orange bzw. rot ist (Standard 3 und 7; dazwischen fließend, bei 0 grün). Ganze Tage, rot muss später als orange sein. Wie das Design nur auf diesem Rechner gespeichert.
+**Tage ohne OTMA-Änderung:** ab wie vielen Tagen der Tage-Chip orange bzw. rot ist (Standard 3 und 7; dazwischen fließend, bei 0 grün). Ganze Tage, rot muss später als orange sein.
+
+**Tage-Zahl anzeigen bei OTMA-Status:** bei welchen OTMA-Status (In Arbeit, Abgearbeitet, Freigegeben, Erledigt, Unbekannt) die Tage-Zahl am Ticket steht; Standard nur In Arbeit. Die Suche nach Tagen (z. B. `>5`) zählt nur diese Tickets.
+
+Beides wie das Design nur auf diesem Rechner gespeichert.
 
 ### Abruf
 
@@ -200,7 +223,7 @@ Die Liste im Fenster lädt sich alle 15 Sekunden und beim Zurückkehren ins Fens
 | **…-Anmeldung mit … fehlgeschlagen / abgelehnt** | Passwort falsch oder Konto gesperrt. In den Einstellungen korrigieren und speichern.                                                                                                                             |
 | **OTMA-Sync fehlgeschlagen**                     | OTMA nicht erreichbar oder OTMA-Anmeldung fehlt/falsch; die BSM-Liste ist trotzdem aktuell.                                                                                                                      |
 | **… browser has been closed**                    | Edge für BSM/OTMA ließ sich nicht starten. Läuft der Dienst zweimal (z. B. installiert und von Hand gestartet), einen beenden. Edge-Reste eines hart beendeten Dienstes räumt er beim nächsten Start selbst weg. |
-| **TV: nicht im Wiki (Security Architecture) …**  | Seite oder Zeile „Technical Lead“ fehlt im Wiki.                                                                                                                                                                 |
+| **„–“ bei PL/TV in den Details**                 | Seite „Security Architecture“ oder die Zeile „Project Manager“/„Technical Lead“ fehlt im Wiki (Grund im Tooltip).                                                                                                |
 | **Releases: keine im Wiki**                      | Seite „Releases“ fehlt oder hat keine Tabelle mit `Date`/`Version`.                                                                                                                                              |
 | **Kein TFS-Repo mit Wiki hinterlegt**            | Für Projekt und Kunde ist kein Repo-Link gespeichert.                                                                                                                                                            |
 

@@ -11,7 +11,13 @@
     people,
   } from './lib/otma';
   import { savedAlwaysOnTop, setAlwaysOnTop } from './lib/pin';
-  import { daysSince, idleHue, parseSearch, savedIdleScale } from './lib/search';
+  import {
+    daysSince,
+    idleHue,
+    parseSearch,
+    savedIdleScale,
+    savedIdleStatuses,
+  } from './lib/search';
   import Settings from './Settings.svelte';
 
   let tickets = $state<Ticket[]>([]);
@@ -23,11 +29,14 @@
   let pinned = $state(savedAlwaysOnTop());
   /** Color scale of the days chip, set in the settings. */
   let idleScale = $state(savedIdleScale());
+  /** OTMA status groups that show the days chip, set in the settings. */
+  let idleStatuses = $state(savedIdleStatuses());
 
   function closeSettings() {
     showSettings = false;
     // Hidden projects or the color scale may have changed: reload on the way back.
     idleScale = savedIdleScale();
+    idleStatuses = savedIdleStatuses();
     void refresh();
   }
 
@@ -104,11 +113,26 @@
   };
   const distributedCount = $derived(tickets.filter(isDistributed).length);
 
+  /** Hidden tickets (details button) are left out unless this is on. */
+  let showHidden = $state(false);
+  const hiddenCount = $derived(tickets.filter((t) => t.hiddenAt).length);
+  async function setHidden(t: Ticket, hidden: boolean) {
+    t.hiddenAt = hidden ? new Date().toISOString() : null;
+    try {
+      await api.setTicketHidden(t.number, hidden);
+      error = null;
+    } catch (err) {
+      error = `Ticket ${t.number}: ${err instanceof Error ? err.message : String(err)}`;
+      await refresh();
+    }
+  }
+
   /** Second filter row: OTMA status groups (otmaStatusLabel); tickets without one count apart. */
   /** OTMA status filter bubble for tickets without one (no OTMA ticket or not read yet). */
   const NO_OTMA = 'Unbekannt';
   const OTMA_ORDER = ['In Arbeit', 'Abgearbeitet', 'Freigegeben', 'Erledigt'];
-  const otmaGroup = (t: Ticket) => (t.otmaStatus ? otmaStatusLabel(t.otmaStatus) : NO_OTMA);
+  const otmaGroup = (t: { otmaStatus: string | null }) =>
+    t.otmaStatus ? otmaStatusLabel(t.otmaStatus) : NO_OTMA;
   const otmaRank = (g: string) =>
     g === NO_OTMA ? Infinity : OTMA_ORDER.includes(g) ? OTMA_ORDER.indexOf(g) : OTMA_ORDER.length;
   const otmaCounts = $derived(
@@ -122,7 +146,10 @@
 
   /** Search row: regex on BSM/OTMA number, @SHORT for the OTMA responsible (lib/search.ts). */
   let query = $state('');
-  const search = $derived(parseSearch(query));
+  // Day comparisons match only tickets that show the days chip (OTMA statuses from the settings).
+  const search = $derived(
+    parseSearch(query, Date.now(), (t) => idleStatuses.includes(otmaGroup(t))),
+  );
 
   const shown = $derived(
     tickets.filter(
@@ -131,7 +158,8 @@
         !hiddenKinds.includes(kindOf(t)) &&
         (distributed === 'all' || isDistributed(t) === (distributed === 'yes')) &&
         !hiddenOtma.includes(otmaGroup(t)) &&
-        search.test(t),
+        search.test(t) &&
+        (showHidden || !t.hiddenAt),
     ),
   );
 
@@ -299,6 +327,12 @@
       onclick={nextDistributed}
       >{DISTRIBUTED.find(([v]) => v === distributed)![1]} ({distributedCount} verteilt)</button
     >
+    <button
+      class="filter hidden-toggle"
+      aria-pressed={showHidden}
+      title="Ausgeblendete Tickets zusätzlich anzeigen (gedimmt)"
+      onclick={() => (showHidden = !showHidden)}>Ausgeblendete ({hiddenCount})</button
+    >
   </div>
   <div class="row">
     <span class="row-title" id="filter-bsm">BSM-Status</span>
@@ -350,7 +384,8 @@
 <ul>
   {#each shown as t (t.number)}
     {@const who = otmaResponsiblePerson(t.otmaResponsible)}
-    <li class:blocker={t.categoryName === 'Blocker'}>
+    {@const showIdle = !!t.otmaNumber && !!t.otmaActivityAt && idleStatuses.includes(otmaGroup(t))}
+    <li class:blocker={t.categoryName === 'Blocker'} class:hidden-ticket={!!t.hiddenAt}>
       <div class="head">
         <button
           class="chip number"
@@ -394,18 +429,10 @@
       </div>
       <div class="line">
         <div class="summary">{t.summary ?? '(ohne Titel)'}</div>
-        {#if who || (t.otmaNumber && t.otmaActivityAt)}
-          <!-- OTMA responsible and the days without OTMA change as one joined chip. -->
-          <span class="responsible joined">
-            {#if who}
-              {@const bg = defaultColor(who)}
-              <span
-                class="chip"
-                style="background: {bg}; color: {textOn(bg)}"
-                title="OTMA-Verantwortlich: {t.otmaResponsible}">{who}</span
-              >
-            {/if}
-            {#if t.otmaNumber && t.otmaActivityAt}
+        {#if who || showIdle}
+          <!-- Days without OTMA change, then the OTMA responsible as the rightmost chip. -->
+          <span class="responsible">
+            {#if showIdle && t.otmaActivityAt}
               {@const days = daysSince(t.otmaActivityAt)}
               <span
                 class="chip idle"
@@ -414,6 +441,14 @@
                   ? `Seit ${days} ${days === 1 ? 'Tag' : 'Tagen'} – kein OTMA-Kommentar und kein Wechsel bekannt, gezählt ab Erstellung des BSM-Tickets (${formatDate(t.createDate)})`
                   : `Seit ${days} ${days === 1 ? 'Tag' : 'Tagen'} keine Änderung in OTMA (letzter Kommentar oder Wechsel von Status/Verantwortlichem: ${formatDate(t.otmaActivityAt)})`}
                 >{days} T</span
+              >
+            {/if}
+            {#if who}
+              {@const bg = defaultColor(who)}
+              <span
+                class="chip"
+                style="background: {bg}; color: {textOn(bg)}"
+                title="OTMA-Verantwortlich: {t.otmaResponsible}">{who}</span
               >
             {/if}
           </span>
@@ -501,6 +536,17 @@
           {:else}
             <span class="muted">Kein TFS-Repo mit Wiki hinterlegt (Einstellungen → Projekte).</span>
           {/if}
+          <!-- Last and on its own, away from the other buttons. Shows up again by itself with the
+               next change in BSM or OTMA. -->
+          <div class="detail-row hide-row">
+            <button
+              class="hide-button"
+              title={t.hiddenAt
+                ? 'Wieder in der Liste anzeigen'
+                : 'Aus der Liste ausblenden, bis sich in BSM oder OTMA etwas ändert'}
+              onclick={() => setHidden(t, !t.hiddenAt)}>{t.hiddenAt ? 'Einblenden' : 'Ausblenden'}</button
+            >
+          </div>
         </div>
       {/if}
     </li>
@@ -610,29 +656,16 @@
   }
   .responsible {
     margin-left: auto;
-  }
-  /* Chips joined into one pill (no gap, inner corners square). */
-  .joined {
     display: inline-flex;
+    gap: 6px;
   }
-  .joined > :not(:last-child) {
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-  }
-  .joined > :not(:first-child) {
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-  }
-  /* Days without OTMA change: quiet, the responsible person is the main info. */
   /* Green (0 days) over yellow to red (lib/search.ts idleHue): the older, the worse. Light: tinted
      background, dark text; dark: dark tinted background, colored text, like the other chips. */
-  .idle {
+  /* .chip.idle: .chip further down would win over a plain .idle and hide the color. */
+  .chip.idle {
     background: hsl(var(--idle-hue) 70% 85%);
     color: #1f2328;
     font-variant-numeric: tabular-nums;
-    /* Same width for 0 to 999 days ("999 T" + padding), so the pills line up. */
-    min-width: calc(5ch + 16px);
-    text-align: right;
   }
   .summary {
     min-width: 0;
@@ -886,8 +919,43 @@
   :global(:root[data-theme='dark']) :is(.otma-work, .otma-done, .otma-released, .otma-closed, .otma-unknown) {
     background: color-mix(in srgb, var(--otma) 18%, var(--bg));
     color: var(--otma);
-  }  :global(:root[data-theme='dark']) .idle {
+  }
+  :global(:root[data-theme='dark']) .chip.idle {
     background: hsl(var(--idle-hue) 45% 20%);
     color: hsl(var(--idle-hue) 75% 70%);
+  }
+  /* Hidden tickets, when shown via the filter: faded. */
+  li.hidden-ticket {
+    opacity: 0.55;
+  }
+  .hide-row {
+    justify-content: flex-end;
+    margin-top: 4px;
+  }
+  .hide-button {
+    font-size: 12px;
+    padding: 1px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--fg);
+    cursor: pointer;
+  }
+  .hide-button:hover {
+    border-color: var(--accent);
+  }
+  .hidden-toggle {
+    background: var(--chip);
+    color: var(--muted);
+  }
+  /* Not a bubble that is switched off: on means 'show them too'. */
+  .hidden-toggle[aria-pressed='false'] {
+    opacity: 1;
+    text-decoration: none;
+  }
+  .hidden-toggle[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 600;
   }
 </style>

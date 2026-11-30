@@ -32,7 +32,8 @@ const ticket = (
   otmaNumber: string | null,
   otmaResponsible: string | null,
   otmaActivityAt: string | null = null,
-) => ({ number, otmaNumber, otmaResponsible, otmaActivityAt });
+  otmaStatus: string | null = null,
+) => ({ number, otmaNumber, otmaResponsible, otmaActivityAt, otmaStatus });
 const a = ticket('ELLBg0189', '179197', 'BRS Support - -> HAM', '2026-11-18T10:00:00Z'); // 12 days
 const b = ticket('AMSVCg0055', '179084', 'CHB', '2026-11-30T09:00:00Z'); // 0 days
 const c = ticket('NorthrailBRSg0098', null, 'BRS Support -');
@@ -79,6 +80,12 @@ describe('day comparisons', () => {
     expect(find('>=0')).toEqual([a, b]); // c has no OTMA ticket
     expect(find('>5 @HAM')).toEqual([a]);
     expect(find('>5 @CHB')).toEqual([]);
+  });
+  it('compares days only for tickets that show the days chip', () => {
+    const onlyA = (t: { number: string }) => t.number === a.number;
+    expect([a, b, c].filter(parseSearch('>=0', NOW, onlyA).test)).toEqual([a]);
+    // Other words are not affected.
+    expect([a, b, c].filter(parseSearch('AMS', NOW, onlyA).test)).toEqual([b]);
   });
   it('reads "und" and a space after the operator as written by hand', () => {
     expect(find('@HAM und > 5')).toEqual([a]);

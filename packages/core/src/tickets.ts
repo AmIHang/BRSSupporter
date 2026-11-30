@@ -214,6 +214,8 @@ export interface Ticket {
   otmaResponsible: string | null;
   /** Status of the OTMA ticket; refreshed together with the responsible person. */
   otmaStatus: string | null;
+  /** Hidden by the user (ISO); null = shown. Any change in BSM or OTMA shows it again. */
+  hiddenAt: string | null;
   /**
    * Newest OTMA activity (ISO): last comment or last seen change of responsible/status; with an
    * OTMA ticket but neither, the BSM create date (equal to `createDate` then). null = no OTMA.
@@ -277,6 +279,7 @@ export class TicketService {
           otmaNumber: tickets.otmaNumber,
           otmaResponsible: tickets.otmaResponsible,
           otmaStatus: tickets.otmaStatus,
+          hiddenAt: tickets.hiddenAt,
           otmaLastCommentAt: tickets.otmaLastCommentAt,
           otmaChangedAt: tickets.otmaChangedAt,
           customer: applications.customer,
@@ -364,6 +367,7 @@ export class TicketService {
       .select({
         responsible: tickets.otmaResponsible,
         status: tickets.otmaStatus,
+        lastCommentAt: tickets.otmaLastCommentAt,
         at: tickets.otmaResponsibleAt,
       })
       .from(tickets)
@@ -371,6 +375,8 @@ export class TicketService {
       .get();
     const changed =
       !!before?.at && (before.responsible !== info.responsible || before.status !== info.status);
+    // A new comment counts as a change too, for showing a hidden ticket again.
+    const commented = !!before?.at && before.lastCommentAt !== info.lastCommentAt;
     this.db
       .update(tickets)
       .set({
@@ -379,9 +385,21 @@ export class TicketService {
         otmaLastCommentAt: info.lastCommentAt,
         otmaResponsibleAt: now,
         ...(changed && { otmaChangedAt: now }),
+        ...((changed || commented) && { hiddenAt: null }),
       })
       .where(eq(tickets.number, number))
       .run();
+  }
+
+  /** Hides (or shows again) a ticket; false when it is unknown. */
+  setHidden(number: string, hidden: boolean): boolean {
+    return (
+      this.db
+        .update(tickets)
+        .set({ hiddenAt: hidden ? this.clock.now().toISOString() : null })
+        .where(eq(tickets.number, number))
+        .run().changes > 0
+    );
   }
 
   /**
@@ -507,7 +525,11 @@ export class TicketService {
           goneAt: null,
         };
         if (old) {
-          tx.update(tickets).set(row).where(eq(tickets.number, i.number)).run();
+          // Changed in BSM: a hidden ticket shows up again.
+          tx.update(tickets)
+            .set({ ...row, hiddenAt: null })
+            .where(eq(tickets.number, i.number))
+            .run();
           result.changed.push(i.number);
           if (old.status !== i.status) result.statusChanged.push(i.number);
         } else {

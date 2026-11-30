@@ -4,7 +4,15 @@
   import { api, type Project, type Settings } from './lib/api';
   import Account from './Account.svelte';
   import { applyTheme, savedTheme, type Theme } from './lib/theme';
-  import { saveIdleScale, savedIdleScale, validIdleScale, type IdleScale } from './lib/search';
+  import {
+    IDLE_STATUS_GROUPS,
+    saveIdleScale,
+    saveIdleStatuses,
+    savedIdleScale,
+    savedIdleStatuses,
+    validIdleScale,
+    type IdleScale,
+  } from './lib/search';
   import { customerColor, textOn } from './lib/colors';
 
   let { onclose }: { onclose: () => void } = $props();
@@ -16,6 +24,15 @@
 
   /** Color scale of the days chip in the list (kept in the app, like the theme). */
   let idleScale = $state<IdleScale>(savedIdleScale());
+  /** OTMA status groups that show the days chip (and that the day search counts). */
+  let idleStatuses = $state<string[]>(savedIdleStatuses());
+  function toggleIdleStatus(group: string, on: boolean) {
+    idleStatuses = on
+      ? IDLE_STATUS_GROUPS.filter((g) => g === group || idleStatuses.includes(g))
+      : idleStatuses.filter((g) => g !== group);
+    saveIdleStatuses(idleStatuses);
+    flash('Gespeichert');
+  }
   function setIdleScale(patch: Partial<IdleScale>, input: HTMLInputElement) {
     const next = { ...idleScale, ...patch };
     // The other value follows, so the order of the two inputs does not matter.
@@ -229,6 +246,23 @@
     <p class="hint muted">
       Farbe der Tage-Zahl am OTMA-Verantwortlichen: grün bei 0 Tagen, fließend über orange bis rot.
       Standard: orange ab 3, rot ab 7 Tagen.
+    </p>
+    <div class="inline wrap" role="group" aria-labelledby="idle-statuses">
+      <span id="idle-statuses">Tage-Zahl anzeigen bei OTMA-Status:</span>
+      {#each IDLE_STATUS_GROUPS as g (g)}
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={idleStatuses.includes(g)}
+            onchange={(e) => toggleIdleStatus(g, e.currentTarget.checked)}
+          />
+          {g}
+        </label>
+      {/each}
+    </div>
+    <p class="hint muted">
+      Nur bei diesen OTMA-Status steht die Tage-Zahl am Ticket, und nur sie zählt die Suche nach
+      Tagen (z. B. <code>&gt;5</code>). Standard: nur „In Arbeit“.
     </p>
   </section>
 
@@ -530,6 +564,10 @@
     display: flex;
     gap: 6px;
     align-items: center;
+  }
+  .inline.wrap {
+    flex-wrap: wrap;
+    gap: 6px 14px;
   }
   input[type='number'] {
     width: 70px;
