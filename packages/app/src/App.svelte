@@ -7,7 +7,7 @@
     OTMA_TICKET_BASE,
     otmaResponsiblePerson,
     otmaStatusLabel,
-    shortNames,
+    people,
   } from './lib/otma';
   import { savedAlwaysOnTop, setAlwaysOnTop } from './lib/pin';
   import Settings from './Settings.svelte';
@@ -194,6 +194,13 @@
     };
   });
 </script>
+
+<!-- One chip per person in the details, colored by short name: the same person has the same
+     color in PL, TV and the active list. -->
+{#snippet person(name: string, account: string | null, title: string)}
+  {@const bg = defaultColor(account ?? name)}
+  <span class="chip" style="background: {bg}; color: {textOn(bg)}" {title}>{account ?? name}</span>
+{/snippet}
 
 {#if showSettings}
   <Settings onclose={closeSettings} />
@@ -388,27 +395,15 @@
           <div class="detail-row">
             <span class="detail-label">Installation</span>
             <strong>{t.installation ?? '–'}</strong>
-          </div>
-          {#if t.wikiUrl}
-            <div class="detail-row">
-              <span class="detail-label">PL</span>
-              <strong title={t.projectManager}
-                >{t.projectManager ? shortNames(t.projectManager) : 'nicht im Wiki gefunden'}</strong
-              >
-            </div>
-            <div class="detail-row">
-              <span class="detail-label">TV</span>
-              <strong title={t.technicalLead}
-                >{t.technicalLead
-                  ? shortNames(t.technicalLead)
-                  : 'nicht im Wiki (Security Architecture) gefunden'}</strong
-              >
+            {#if t.wikiUrl}
               <button
                 class="chip wiki"
                 title="Wiki öffnen: {t.wikiUrl}"
                 onclick={() => t.wikiUrl && openUrl(t.wikiUrl)}>Wiki</button
               >
-            </div>
+            {/if}
+          </div>
+          {#if t.wikiUrl}
             <div class="detail-row">
               <span class="detail-label">Releases</span>
               {#each t.releases as r (r.system)}
@@ -417,13 +412,32 @@
                   class="chip release"
                   class:current={r.system.toLowerCase() === t.installation?.toLowerCase()}
                   disabled={!r.url}
-                  title={r.url ? `Build öffnen: ${r.url}` : 'Zuletzt released laut Wiki'}
-                  onclick={() => r.url && openUrl(r.url)}
-                  >{r.system}: {r.version} · {formatDay(r.date)}</button
+                  title="Version {r.version} vom {formatDay(r.date)}{r.url
+                    ? ' – Klick öffnet den Build'
+                    : ''}"
+                  onclick={() => r.url && openUrl(r.url)}>{r.system}</button
                 >
               {:else}
                 <span class="muted">keine im Wiki (Seite „Releases“)</span>
               {/each}
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">PL</span>
+              {#each people(t.projectManager ?? '') as p (p.name)}
+                {#if p.name}{@render person(p.name, p.account, `PL: ${p.name}`)}{/if}
+              {/each}
+              {#if !t.projectManager}
+                <span class="muted" title="Nicht im Wiki (Security Architecture) gefunden">–</span>
+              {/if}
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">TV</span>
+              {#each people(t.technicalLead ?? '') as p (p.name)}
+                {#if p.name}{@render person(p.name, p.account, `TV: ${p.name}`)}{/if}
+              {/each}
+              {#if !t.technicalLead}
+                <span class="muted" title="Nicht im Wiki (Security Architecture) gefunden">–</span>
+              {/if}
             </div>
             <div class="detail-row">
               <span
@@ -432,14 +446,11 @@
                 >Aktiv (Monat)</span
               >
               {#each t.contributors as p (p.name)}
-                {@const bg = defaultColor(p.account ?? p.name)}
-                <span
-                  class="chip"
-                  style="background: {bg}; color: {textOn(bg)}"
-                  title="{p.name}: {p.commits} Commits, {p.pullRequests} Pull-Requests, zuletzt {formatDate(
-                    p.lastAt,
-                  )}">{p.account ?? p.name}</span
-                >
+                {@render person(
+                  p.name,
+                  p.account,
+                  `${p.name}: ${p.commits} Commits, ${p.pullRequests} Pull-Requests, zuletzt ${formatDate(p.lastAt)}`,
+                )}
               {:else}
                 <span class="muted">niemand im letzten Monat</span>
               {/each}

@@ -96,15 +96,16 @@ Blocker stehen immer oben und sind rot markiert, danach die zuletzt geänderten.
 
 **Details ▾** klappt pro Ticket auf:
 
-| Zeile             | Inhalt                                                                                                                                                                       |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Installation**  | Die betroffene Installation laut BSM (z. B. PROD, QS)                                                                                                                        |
-| **PL**            | Project Manager laut Wiki-Seite „Security Architecture“                                                                                                                      |
-| **TV**            | Technical Lead laut Wiki-Seite „Security Architecture“, daneben **Wiki** (öffnet das Projekt-Wiki)                                                                           |
-| **Releases**      | Zuletzt releaste Version pro System mit Datum laut Wiki-Seite „Releases“. Das System der betroffenen Installation ist hervorgehoben; Klick öffnet den Build im TFS.          |
-| **Aktiv (Monat)** | Wer in den letzten 31 Tagen auf den Standard-Branch (main/master) committet oder einen Pull-Request dorthin erstellt hat. Tooltip: Anzahl Commits, PRs und letzte Aktivität. |
+| Zeile             | Inhalt                                                                                                                                                                                                         |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Installation**  | Die betroffene Installation laut BSM (z. B. PROD, QS), daneben **Wiki** (öffnet das Projekt-Wiki)                                                                                                              |
+| **Releases**      | Ein Chip pro System (PROD, QS, …) laut Wiki-Seite „Releases“; die zuletzt releaste Version und ihr Datum im Tooltip. Das System der betroffenen Installation ist hervorgehoben; Klick öffnet den Build im TFS. |
+| **PL**            | Project Manager laut Wiki-Seite „Security Architecture“; „–“ = dort nicht gefunden                                                                                                                             |
+| **TV**            | Technical Lead laut Wiki-Seite „Security Architecture“; „–“ = dort nicht gefunden                                                                                                                              |
+| **Aktiv (Monat)** | Wer in den letzten 31 Tagen auf den Standard-Branch (main/master) committet oder einen Pull-Request dorthin erstellt hat. Tooltip: Anzahl Commits, PRs und letzte Aktivität.                                   |
 
-Personen stehen in den Details nur als Kürzel (z. B. `GRA`), der volle Name im Tooltip.
+Personen stehen in den Details als farbiger Chip mit Kürzel (z. B. `GRA`), der volle Name im
+Tooltip. Die Farbe hängt am Kürzel: dieselbe Person hat in PL, TV und „Aktiv“ dieselbe Farbe.
 
 PL, TV, Wiki, Releases und Aktive gibt es nur, wenn für das Projekt oder den Kunden ein
 **Repo-Link** hinterlegt ist (siehe [Projekte und Repo-Links](#projekte-und-repo-links)).

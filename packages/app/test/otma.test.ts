@@ -3,14 +3,16 @@ import {
   otmaResponsibleNow,
   otmaResponsiblePerson,
   otmaStatusLabel,
-  shortNames,
+  people,
 } from '../src/lib/otma';
 
-describe('shortNames', () => {
-  it('keeps only the short names in parentheses', () => {
-    expect(shortNames('Grantner Dorian (GRA)')).toBe('GRA');
-    expect(shortNames('Grantner Dorian (GRA), Hammer Philipp (HAM)')).toBe('GRA, HAM');
-    expect(shortNames('Max Muster')).toBe('Max Muster');
+describe('people', () => {
+  it('splits PL/TV text into name and short name', () => {
+    expect(people('Grantner Dorian (GRA), Hammer Philipp (HAM)')).toEqual([
+      { name: 'Grantner Dorian', account: 'GRA' },
+      { name: 'Hammer Philipp', account: 'HAM' },
+    ]);
+    expect(people('Max Muster')).toEqual([{ name: 'Max Muster', account: null }]);
   });
 });
 
