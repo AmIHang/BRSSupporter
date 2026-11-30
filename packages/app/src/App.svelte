@@ -485,14 +485,14 @@
             <div class="detail-row">
               <span
                 class="detail-label"
-                title="Commits und Pull-Requests auf den Standard-Branch (main/master) der letzten 31 Tage"
+                title="Commits auf den Standard-Branch (main/master) der letzten 31 Tage, die meisten zuerst"
                 >Aktiv (Monat)</span
               >
               {#each t.contributors as p (p.name)}
                 {@render person(
                   p.name,
                   p.account,
-                  `${p.name}: ${p.commits} Commits, ${p.pullRequests} Pull-Requests, zuletzt ${formatDate(p.lastAt)}`,
+                  `${p.name}: ${p.commits} Commits, zuletzt ${formatDate(p.lastAt)}`,
                 )}
               {:else}
                 <span class="muted">niemand im letzten Monat</span>

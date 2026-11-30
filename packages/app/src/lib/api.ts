@@ -42,7 +42,6 @@ export interface Contributor {
   account: string | null;
   /** Commits on the default branch (main/master). */
   commits: number;
-  pullRequests: number;
   /** ISO time */
   lastAt: string;
 }

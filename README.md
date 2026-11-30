@@ -125,7 +125,7 @@ Blocker stehen immer oben und sind rot markiert, danach die zuletzt geänderten.
 | **Releases**      | Ein Chip pro System (PROD, QS, …) laut Wiki-Seite „Releases“; die zuletzt releaste Version und ihr Datum im Tooltip. Das System der betroffenen Installation ist hervorgehoben; Klick öffnet den Build im TFS. |
 | **PL**            | Project Manager laut Wiki-Seite „Security Architecture“; „–“ = dort nicht gefunden                                                                                                                             |
 | **TV**            | Technical Lead laut Wiki-Seite „Security Architecture“; „–“ = dort nicht gefunden                                                                                                                              |
-| **Aktiv (Monat)** | Wer in den letzten 31 Tagen auf den Standard-Branch (main/master) committet oder einen Pull-Request dorthin erstellt hat. Tooltip: Anzahl Commits, PRs und letzte Aktivität.                                   |
+| **Aktiv (Monat)** | Wer in den letzten 31 Tagen auf den Standard-Branch (main/master) committet hat, die meisten Commits zuerst. Tooltip: Anzahl Commits und letzte Aktivität.                                                     |
 
 Personen stehen in den Details als farbiger Chip mit Kürzel (z. B. `GRA`), der volle Name im
 Tooltip. Die Farbe hängt am Kürzel: dieselbe Person hat in PL, TV und „Aktiv“ dieselbe Farbe.

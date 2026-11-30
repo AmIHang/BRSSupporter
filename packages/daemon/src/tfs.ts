@@ -76,14 +76,13 @@ export interface WikiInfo {
   releases: Release[];
 }
 
-/** Someone active in a repository in the last month (default branch: commits, pull requests). */
+/** Someone who committed to the repository's default branch in the last month. */
 export interface Contributor {
   name: string;
   /** Windows account in capitals (matches the OTMA short names), e.g. "GRA"; null = unknown. */
   account: string | null;
   /** Commits on the default branch. */
   commits: number;
-  pullRequests: number;
   /** Latest activity, ISO time. */
   lastAt: string;
 }
@@ -301,11 +300,6 @@ const commitsSchema = z.object({
     }),
   ),
 });
-const pullRequestsSchema = z.object({
-  value: z.array(
-    z.looseObject({ creationDate: z.string(), createdBy: z.looseObject({ id: z.string() }) }),
-  ),
-});
 const mailIdentitiesSchema = z.object({
   value: z.array(
     z.looseObject({
@@ -326,9 +320,9 @@ const mailIdentitiesSchema = z.object({
 const CONTRIBUTOR_DAYS = 31;
 
 /**
- * Who committed to the repository's default branch (main/master) or opened a pull request into it
- * since `since`. People are matched by mail address (commit author names differ in order);
- * name and Windows account come from TFS identities. Latest activity first.
+ * Who committed to the repository's default branch (main/master) since `since`. People are
+ * matched by mail address (commit author names differ in order); name and Windows account come
+ * from TFS identities. Most commits first.
  */
 export async function readContributors(
   repoUrl: string,
@@ -341,67 +335,43 @@ export async function readContributors(
   const api = `${collection}${project}/_apis/git/repositories/${repo}`;
   const branch = repoSchema.parse(await get(`${api}?${API}`)).defaultBranch;
   if (!branch) return [];
-  const from = since.toISOString();
   const commits = commitsSchema.parse(
     await get(
       `${api}/commits?searchCriteria.itemVersion.version=${enc(branch.replace(/^refs\/heads\//, ''))}` +
-        `&searchCriteria.fromDate=${enc(from)}&searchCriteria.$top=1000&${API}`,
+        `&searchCriteria.fromDate=${enc(since.toISOString())}&searchCriteria.$top=1000&${API}`,
     ),
   ).value;
-  // TFS 5.0 has no date filter for pull requests: the latest few hundred, filtered here.
-  const pulls = pullRequestsSchema
-    .parse(
-      await get(
-        `${api}/pullrequests?searchCriteria.status=all&searchCriteria.targetRefName=${enc(branch)}` +
-          `&$top=300&${API}`,
-      ),
-    )
-    .value.filter((p) => p.creationDate >= from);
 
   type Identity = z.infer<typeof mailIdentitiesSchema>['value'][number];
-  const mailOf = (i: Identity) => i.properties?.Mail?.$value.toLowerCase();
-  // Several identities can share a mail address (old accounts): the active one wins.
-  const pick = (found: Identity[]) => found.find((i) => i.isActive) ?? found[0];
-  const prIds = [...new Set(pulls.map((p) => p.createdBy.id))];
-  const prPeople = prIds.length
-    ? mailIdentitiesSchema.parse(
-        await get(`${collection}/_apis/identities?identityIds=${prIds.join(',')}&${API}`),
-      ).value
-    : [];
   const byMail = new Map<string, Identity>();
-  for (const i of prPeople) if (mailOf(i)) byMail.set(mailOf(i)!, i);
   for (const mail of new Set(commits.map((c) => c.author.email.toLowerCase()))) {
-    if (byMail.has(mail)) continue;
     const found = mailIdentitiesSchema.parse(
       await get(
         `${collection}/_apis/identities?searchFilter=MailAddress&filterValue=${enc(mail)}&${API}`,
       ),
     ).value;
-    const i = pick(found);
+    // Several identities can share a mail address (old accounts): the active one wins.
+    const i = found.find((x) => x.isActive) ?? found[0];
     if (i) byMail.set(mail, i);
   }
 
   const people = new Map<string, Contributor>();
-  const add = (key: string, fallbackName: string, at: string, pr: boolean) => {
+  for (const c of commits) {
+    const key = c.author.email.toLowerCase();
     const i = byMail.get(key);
     const p = people.get(key) ?? {
-      name: i?.providerDisplayName ?? fallbackName,
+      name: i?.providerDisplayName ?? c.author.name,
       account: i?.properties?.Account?.$value.toUpperCase() ?? null,
       commits: 0,
-      pullRequests: 0,
-      lastAt: at,
+      lastAt: c.author.date,
     };
-    if (pr) p.pullRequests++;
-    else p.commits++;
-    if (at > p.lastAt) p.lastAt = at;
+    p.commits++;
+    if (c.author.date > p.lastAt) p.lastAt = c.author.date;
     people.set(key, p);
-  };
-  for (const c of commits) add(c.author.email.toLowerCase(), c.author.name, c.author.date, false);
-  for (const p of pulls) {
-    const i = prPeople.find((x) => x.id.toLowerCase() === p.createdBy.id.toLowerCase());
-    if (i) add(mailOf(i) ?? i.id, i.providerDisplayName, p.creationDate, true);
   }
-  return [...people.values()].sort((a, b) => b.lastAt.localeCompare(a.lastAt));
+  return [...people.values()].sort(
+    (a, b) => b.commits - a.commits || b.lastAt.localeCompare(a.lastAt),
+  );
 }
 
 /** Wiki (TV, releases; none without wiki) and contributors of the last month of a repository. */

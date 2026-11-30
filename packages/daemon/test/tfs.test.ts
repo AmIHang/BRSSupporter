@@ -43,11 +43,8 @@ const COMMITS = [
   author('Dorian Grantner', 'd.grantner@boomsoftware.com', '2026-11-20T08:48:57Z'),
   author('Grantner Dorian', 'D.Grantner@boomsoftware.com', '2026-11-02T10:00:00Z'),
   author('Hammer Philipp', 'p.hammer@boomsoftware.com', '2026-10-30T08:27:19Z'),
-];
-const PULLS = [
-  { creationDate: '2026-11-03T09:00:00Z', createdBy: { id: 'HAM-ID' } },
-  // Older than a month (TFS cannot filter pull requests by date).
-  { creationDate: '2026-01-01T09:00:00Z', createdBy: { id: 'OLD-ID' } },
+  // Fewer commits than GRA but newer: still after GRA, before HAM (same count, older).
+  author('Neu Nina', 'n.neu@boomsoftware.com', '2026-11-25T08:00:00Z'),
 ];
 const identity = (id: string, name: string, account: string, mail: string, isActive = true) => ({
   id,
@@ -125,14 +122,15 @@ function fakeTfs(): { get: TfsGet; asked: string[] } {
     ) {
       return { value: COMMITS };
     }
-    if (
-      url ===
-      `${api}/pullrequests?searchCriteria.status=all&searchCriteria.targetRefName=refs%2Fheads%2Fmaster&$top=300&api-version=5.0`
-    ) {
-      return { value: PULLS };
-    }
-    if (url === `${C}/_apis/identities?identityIds=HAM-ID&api-version=5.0`) {
-      return { value: [identity('HAM-ID', 'Hammer Philipp', 'ham', 'p.hammer@boomsoftware.com')] };
+    for (const [mail, id, name, account] of [
+      ['p.hammer%40boomsoftware.com', 'HAM-ID', 'Hammer Philipp', 'ham'],
+      ['n.neu%40boomsoftware.com', 'NIN-ID', 'Neu Nina', 'nin'],
+    ]) {
+      if (
+        url === `${C}/_apis/identities?searchFilter=MailAddress&filterValue=${mail}&api-version=5.0`
+      ) {
+        return { value: [identity(id!, name!, account!, decodeURIComponent(mail!))] };
+      }
     }
     if (
       url ===
@@ -185,20 +183,9 @@ const northrail = {
     },
   ],
   contributors: [
-    {
-      name: 'Grantner Dorian',
-      account: 'GRA',
-      commits: 2,
-      pullRequests: 0,
-      lastAt: '2026-11-20T08:48:57Z',
-    },
-    {
-      name: 'Hammer Philipp',
-      account: 'HAM',
-      commits: 1,
-      pullRequests: 1,
-      lastAt: '2026-11-03T09:00:00Z',
-    },
+    { name: 'Grantner Dorian', account: 'GRA', commits: 2, lastAt: '2026-11-20T08:48:57Z' },
+    { name: 'Neu Nina', account: 'NIN', commits: 1, lastAt: '2026-11-25T08:00:00Z' },
+    { name: 'Hammer Philipp', account: 'HAM', commits: 1, lastAt: '2026-10-30T08:27:19Z' },
   ],
 };
 
@@ -308,7 +295,7 @@ describe('technical lead (TV)', () => {
   });
 });
 describe('readContributors', () => {
-  it('counts master commits and pull requests per person (by mail), latest first', async () => {
+  it('counts master commits per person (by mail), most commits first', async () => {
     const since = new Date('2026-10-26T09:00:00Z');
     const people = await readContributors(`${C}/Northrail/_git/Northrail`, fakeTfs().get, since);
     expect(people).toEqual(northrail.contributors);

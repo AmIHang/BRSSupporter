@@ -48,14 +48,13 @@ export interface Release {
   url: string | null;
 }
 
-/** Someone active in a repository in the last month (default branch: commits, pull requests). */
+/** Someone active in a repository in the last month (commits on the default branch). */
 export interface Contributor {
   name: string;
   /** Windows account in capitals, e.g. "GRA". */
   account: string | null;
   /** Commits on the default branch (main/master). */
   commits: number;
-  pullRequests: number;
   /** Latest activity, ISO time. */
   lastAt: string;
 }
